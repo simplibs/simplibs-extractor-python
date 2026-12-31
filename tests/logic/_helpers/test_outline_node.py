@@ -68,7 +68,7 @@ def test_a_class_without_members_is_one_line() -> None:
     ],
     ids=["one-base", "two-bases", "metaclass", "only-metaclass", "double-star", "generic-base"],
 )
-def test_the_bases_and_the_keywords_of_a_class(head, expected) -> None:
+def test_the_bases_and_the_keywords_of_a_class(head: str, expected: str) -> None:
     assert _outline(f"{head}:\n    x = 1\n") == [expected]
 
 
@@ -131,7 +131,7 @@ def test_the_depth_of_a_class_carries_over_to_its_members() -> None:
     ],
 )
 @pytest.mark.parametrize("docstrings", [True, False])
-def test_the_lines_together_are_valid_python(source, docstrings) -> None:
+def test_the_lines_together_are_valid_python(source: str, docstrings: bool) -> None:
     ast.parse("\n".join(_outline(source, docstrings=docstrings)))
 
 

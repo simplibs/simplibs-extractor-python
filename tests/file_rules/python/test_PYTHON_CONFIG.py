@@ -1,3 +1,4 @@
+from typing import Any
 from pathlib import Path
 import pytest
 from simplibs.rules.testing import assert_rule_contract
@@ -17,7 +18,7 @@ INVALID = [
 ]
 
 
-def test_rule_contract(subtests) -> None:
+def test_rule_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         PYTHON_CONFIG,
@@ -30,11 +31,11 @@ def test_rule_contract(subtests) -> None:
 
 
 @pytest.mark.parametrize("name", PYTHON_CONFIG_NAMES)
-def test_every_name_of_the_constant_is_configuration(name) -> None:
+def test_every_name_of_the_constant_is_configuration(name: str) -> None:
     assert PYTHON_CONFIG(Path(name)) is True
     assert PYTHON_CONFIG(Path("pkg") / name) is True
 
 
 @pytest.mark.parametrize("path", INVALID)
-def test_only_a_whole_name_counts(path) -> None:
+def test_only_a_whole_name_counts(path: str) -> None:
     assert PYTHON_CONFIG(Path(path)) is False

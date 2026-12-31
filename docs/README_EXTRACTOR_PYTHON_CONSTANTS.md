@@ -167,7 +167,7 @@ from simplibs.extractor_python.constants import PYTHON_VENV_DIR_NAMES
 "env" in PYTHON_VENV_DIR_NAMES                           # -> True
 ```
 
-**A known limit.** A folder called `env` that is something else — a settings package, say — is left out by the strict
+**A known limit.** A folder called `env` at the root of the source that is something else — a settings package, say — is left out by the strict
 rules. The **base** rule does not look at these names, so only the profile `python/src-clean` is affected; if your
 project has such a folder, use `python/code-clean` or build your own `exclude` from the atomic rules.
 

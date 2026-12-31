@@ -51,7 +51,7 @@ def test_all_the_levels_together() -> None:
     ],
     ids=["not-first", "number", "bytes", "f-string", "no-string", "in-if", "module-not-first", "in-loop"],
 )
-def test_only_a_string_that_is_the_first_statement_of_a_definition_counts(source) -> None:
+def test_only_a_string_that_is_the_first_statement_of_a_definition_counts(source: str) -> None:
     assert _found(source) == []
 
 

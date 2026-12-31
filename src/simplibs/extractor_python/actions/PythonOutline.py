@@ -1,4 +1,5 @@
 from simplibs.actions import create_action
+from simplibs.extractor.exceptions import SimplibsExtractorError
 # Outers
 from ..logic import python_outline
 
@@ -7,6 +8,7 @@ PythonOutline = create_action(
     python_outline,
     main_param="text",
     class_name="PythonOutline",
+    exception=SimplibsExtractorError,
 )
 """Action wrapping `python_outline` — turns the Python text flowing in into signatures without bodies."""
 

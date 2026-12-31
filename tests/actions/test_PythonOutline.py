@@ -1,3 +1,4 @@
+from typing import Any
 import ast
 import pytest
 from simplibs.actions import Action
@@ -14,7 +15,7 @@ SAMPLES = [
 ]
 
 
-def test_the_action_contract(subtests) -> None:
+def test_the_action_contract(subtests: Any) -> None:
     assert_action(
         subtests,
         PythonOutline(),
@@ -38,7 +39,7 @@ def test_the_class_has_the_agreed_name() -> None:
 
 @pytest.mark.parametrize("text", SAMPLES)
 @pytest.mark.parametrize("docstrings", [True, False])
-def test_does_what_the_function_does(text, docstrings) -> None:
+def test_does_what_the_function_does(text: str, docstrings: bool) -> None:
     assert PythonOutline(docstrings=docstrings)(text) == python_outline(text, docstrings=docstrings)
 
 
@@ -58,8 +59,8 @@ def test_on_error_keep_gives_the_whole_text_back() -> None:
 
 
 @pytest.mark.parametrize("options", [{"on_error": "ignore"}, {"on_error": 5}, {"docstrings": "yes"}, {"docstrings": None}])
-def test_a_wrong_option_is_refused(options) -> None:
-    """Whether the card comes on construction or on the first call is the business of `create_action`."""
+def test_a_wrong_option_is_refused(options: dict) -> None:
+    # Whether the card comes on construction or on the first call is the business of `create_action`.
     with pytest.raises(ValidationError):
         PythonOutline(**options)("def f(): ...\n")
 

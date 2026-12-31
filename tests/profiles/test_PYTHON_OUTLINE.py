@@ -1,3 +1,4 @@
+from typing import Any
 import ast
 import pytest
 from simplibs.exception import ParamError
@@ -10,7 +11,7 @@ def test_is_a_profile() -> None:
     assert isinstance(PYTHON_OUTLINE, Profile)
 
 
-def test_profile_contract(subtests) -> None:
+def test_profile_contract(subtests: Any) -> None:
     assert_profile(
         subtests,
         PYTHON_OUTLINE,

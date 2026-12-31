@@ -75,6 +75,7 @@ sees them. The strict rules are a second fence for the case that the scan was to
 * [`VCS_DIRS`](#vcs_dirs)
 * [`VENV_DIRS`](#venv_dirs)
 * [`OUTPUT_DIRS`](#output_dirs)
+* [`root_dir_in`](#root_dir_in)
 
 **`python/` — the rules of a Python project**
 
@@ -275,7 +276,8 @@ VCS_DIRS: Final[Rule] = AnyParentNameIs(IsIn(IGNORE_VCS))
 **The file lies inside a Python virtual environment folder.**
 
 The names are [`PYTHON_VENV_DIR_NAMES`](README_EXTRACTOR_PYTHON_CONSTANTS.md#python_venv_dir_names), including the known
-limit: a folder called `env` that is something else is left out as well.
+limit: a folder called `env` at the root that is something else is left out as well. `env` counts only as the first
+folder, the other names at any depth.
 
 **Kind:** `Rule` on a path.
 
@@ -287,6 +289,7 @@ from simplibs.extractor_python.file_rules import VENV_DIRS
 
 VENV_DIRS.is_valid(Path(".venv/lib/site.py"))            # -> True
 VENV_DIRS.is_valid(Path("env/settings.py"))              # -> True     the known limit
+VENV_DIRS.is_valid(Path("src/env/app.py"))               # -> False    a package below the root
 VENV_DIRS.is_valid(Path("src/environment/app.py"))       # -> False    whole names only
 ```
 
@@ -294,7 +297,10 @@ VENV_DIRS.is_valid(Path("src/environment/app.py"))       # -> False    whole nam
 <summary>🔍 Under the hood</summary>
 
 ```python
-VENV_DIRS: Final[Rule] = AnyParentNameIs(IsIn(PYTHON_VENV_DIR_NAMES))
+VENV_DIRS: Final[Rule] = (
+    AnyParentNameIs(IsIn(tuple(name for name in PYTHON_VENV_DIR_NAMES if name != "env")))
+    | root_dir_in(("env",))
+)
 ```
 
 </details>
@@ -305,10 +311,12 @@ VENV_DIRS: Final[Rule] = AnyParentNameIs(IsIn(PYTHON_VENV_DIR_NAMES))
 
 ### `OUTPUT_DIRS`
 
-**The file lies inside a build-output folder.**
+**The file lies inside a build-output folder at the root of the source.**
 
 Build output repeats the source in another shape. The names are
 [`PYTHON_OUTPUT_DIR_NAMES`](README_EXTRACTOR_PYTHON_CONSTANTS.md#python_output_dir_names).
+Only the first folder counts: `pkg/build/` is an ordinary package. In a repository with several projects, give each
+its own source folder or add an `exclude` rule of your own.
 
 **Kind:** `Rule` on a path.
 
@@ -321,13 +329,55 @@ from simplibs.extractor_python.file_rules import OUTPUT_DIRS
 OUTPUT_DIRS.is_valid(Path("build/lib/app.py"))           # -> True
 OUTPUT_DIRS.is_valid(Path("dist/app.py"))                # -> True
 OUTPUT_DIRS.is_valid(Path("src/distribution/app.py"))    # -> False
+OUTPUT_DIRS.is_valid(Path("src/pkg/build/app.py"))       # -> False    below the root
 ```
 
 <details>
 <summary>🔍 Under the hood</summary>
 
 ```python
-OUTPUT_DIRS: Final[Rule] = AnyParentNameIs(IsIn(PYTHON_OUTPUT_DIR_NAMES))
+OUTPUT_DIRS: Final[Rule] = root_dir_in(PYTHON_OUTPUT_DIR_NAMES)
+```
+
+</details>
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
+### `root_dir_in`
+
+**Builds a rule: the first folder of the path has one of the names.**
+
+Used where a name means something only at the root of a project.
+
+**Parameters:** `names` (`Collection[str]`): the folder names.
+
+**Returns:** a `Rule` on a path relative to the source folder.
+
+**Example usage:**
+
+```python
+from pathlib import Path
+from simplibs.extractor_python.file_rules.atomic import root_dir_in
+
+rule = root_dir_in(("out",))
+rule.is_valid(Path("out/a.py"))                          # -> True
+rule.is_valid(Path("src/out/a.py"))                      # -> False    below the root
+```
+
+<details>
+<summary>🔍 Under the hood</summary>
+
+```python
+def root_dir_in(names: Collection[str]) -> Rule:
+
+    # 1. The first part counts only when something lies under it
+    def first_folder_is_listed(path: object) -> bool:
+        parts = Path(path).parts
+        return len(parts) > 1 and parts[0] in names
+
+    return UserRule(first_folder_is_listed)
 ```
 
 </details>
@@ -429,7 +479,7 @@ got a name that differs by more than the case.
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def build_python_base(*, include_init: bool = True, include_main: bool = True) -> Rule:
 
     # 1. The core: Python files that are not hidden and not interpreter products

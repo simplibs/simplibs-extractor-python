@@ -1,3 +1,4 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.path.rules import HasSuffix
 from simplibs.rules import Rule
 from simplibs.validate import validate_call
@@ -6,7 +7,7 @@ from ...constants import PYTHON_SUFFIXES
 from ..atomic import DOT_NAME, IN_DUNDER_DIR, INIT_NAME, MAIN_NAME
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def build_python_base(*, include_init: bool = True, include_main: bool = True) -> Rule:
     """Build the rule that picks the Python files worth reading.
 

@@ -15,7 +15,7 @@ def test_no_name_is_listed_twice() -> None:
 
 
 def test_every_name_is_a_single_folder_name() -> None:
-    """A folder is compared as a whole name, so a name holds no separator and no whitespace."""
+    # A folder is compared as a whole name, so a name holds no separator and no whitespace.
     for name in PYTHON_OUTPUT_DIR_NAMES:
         assert name and name == name.strip(), name
         assert "/" not in name and "\\" not in name, name

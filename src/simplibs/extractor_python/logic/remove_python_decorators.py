@@ -1,12 +1,13 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.text import remove_spans
 from simplibs.validate import validate_call
 # Outers
 from ..annotations import OnError
 # Inners
-from ._helpers import SourceOffsets, find_decorator_spans, parse_python
+from ._helpers import SourceOffsets, find_decorator_spans, parse_python, strip_bom
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def remove_python_decorators(text: str, *, on_error: OnError = "raise") -> str:
     """Remove the decorators of every class and function of a Python source.
 
@@ -22,12 +23,13 @@ def remove_python_decorators(text: str, *, on_error: OnError = "raise") -> str:
     """
 
     # 1. Parse; a text that could not be read is not touched
-    tree = parse_python(text, on_error)
+    source = strip_bom(text)
+    tree = parse_python(source, on_error)
     if tree is None:
         return text
 
     # 2. Cut each decorator from its `@`
-    return remove_spans(text, find_decorator_spans(text, tree, SourceOffsets(text)))
+    return remove_spans(source, find_decorator_spans(source, tree, SourceOffsets(source)))
 
 
 _DESIGN_NOTES = """

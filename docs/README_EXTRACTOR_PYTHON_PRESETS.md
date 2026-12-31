@@ -23,10 +23,10 @@ imported through `simplibs.extractor_python.presets`. They stand to the right of
 
 | Preset              | Chain                                                                                                      | Used by                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------|----------------------------------------------|
-| `PYTHON_CLEAN`      | `RemovePythonComments() >> RemovePythonDocstrings() >> CLEANUP_WHITESPACE`                                 | `python/code-clean`, `python/src-clean`      |
-| `PYTHON_NO_IMPORTS` | `RemovePythonComments() >> RemovePythonDocstrings() >> RemovePythonImports() >> RemovePythonDecorators() >> COMPACT` | `python/code-no-imports`            |
+| `PYTHON_CLEAN`      | `RemovePythonComments() >> RemovePythonDocstrings() >> TidyPythonWhitespace()`                    | `python/code-clean`, `python/src-clean`      |
+| `PYTHON_NO_IMPORTS` | `RemovePythonComments() >> RemovePythonDocstrings() >> RemovePythonImports() >> RemovePythonDecorators() >> TidyPythonWhitespace(keep_blank_lines=False)` | `python/code-no-imports`            |
 
-`CLEANUP_WHITESPACE` and `COMPACT` are presets of [`simplibs-text`](https://pypi.org/project/simplibs-text/).
+Both end with [`TidyPythonWhitespace`](README_EXTRACTOR_PYTHON_ACTIONS.md#tidypythonwhitespace), which never changes a string.
 
 ## The same source, two presets
 
@@ -72,20 +72,16 @@ stand between them; comments are already gone then, so a `# note` after a decora
 
 The two presets end differently, on purpose:
 
-* **`CLEANUP_WHITESPACE`** squeezes every run of blank lines to **one**; it does not remove them. Code stays in
-  paragraphs a person can read.
-* **`COMPACT`** removes **every** blank line — also those inside a multi-line string. This is the shortest form, meant
-  for a reader (or a model) that needs the code and not its layout.
+* **`TidyPythonWhitespace()`** squeezes every run of blank lines to **one**. Code stays in paragraphs a person can read.
+* **`TidyPythonWhitespace(keep_blank_lines=False)`** removes every blank line of the code, the shortest form.
+
+Neither touches the inside of a string: blank lines and trailing spaces in SQL, a template or a help text stay.
 
 ```python
-text = "def f():\n    x = '''a\n\nb'''\n    return x\n"   # a blank line inside a string
+text = "def f():\n    x = '''a\n\nb'''\n\n    return x\n"
 
-PYTHON_CLEAN(text)                                       # -> "def f():\n    x = '''a\n\nb'''\n    return x\n"    the string is intact
-PYTHON_NO_IMPORTS(text)                                  # -> "def f():\n    x = '''a\nb'''\n    return x\n"      the blank line is gone
+PYTHON_NO_IMPORTS(text)                                  # -> "def f():\n    x = '''a\n\nb'''\n    return x\n"
 ```
-
-If a blank line **in a string** matters, use `PYTHON_CLEAN` or build a chain of your own that ends with
-`CLEANUP_WHITESPACE`.
 
 ## A note on sharing one object
 
@@ -134,7 +130,7 @@ PYTHON_CLEAN("import os\n# c\n\n\n\nx = 1  # n\n")        # -> 'import os\n\nx =
 PYTHON_CLEAN: Final = (
     RemovePythonComments()
     >> RemovePythonDocstrings()
-    >> CLEANUP_WHITESPACE
+    >> TidyPythonWhitespace()
 )
 ```
 
@@ -165,8 +161,7 @@ PYTHON_NO_IMPORTS('import os\n\n@cache(60)\ndef f():\n    """Doc."""\n    return
 PYTHON_NO_IMPORTS("class A:\n    '''d'''\n    import x\n")      # -> 'class A:\n    pass\n'    two steps empty one block, one `pass`
 ```
 
-**Compact, not tidy.** See [the note above](#a-note-on-tidy-and-compact): `COMPACT` removes every blank line, also inside
-a multi-line string.
+**Compact, not tidy.** See [the note above](#a-note-on-tidy-and-compact): every blank line of the code goes, strings stay as they are.
 
 <details>
 <summary>🔍 Under the hood</summary>
@@ -177,7 +172,7 @@ PYTHON_NO_IMPORTS: Final = (
     >> RemovePythonDocstrings()
     >> RemovePythonImports()
     >> RemovePythonDecorators()
-    >> COMPACT
+    >> TidyPythonWhitespace(keep_blank_lines=False)
 )
 ```
 
@@ -190,7 +185,7 @@ PYTHON_NO_IMPORTS: Final = (
 ## Errors of this package
 
 This package raises **no cards of its own** and takes no options: a preset accepts any text. A text that is not Python
-raises the card of the first step, `CODE_EXTRACTOR_PYTHON_SOURCE_INVALID`; an argument that is not a `str` is a
+raises the card of the first step, `EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR`; an argument that is not a `str` is a
 `ValidationError` from the action that receives it.
 
 [▲ Back to top](#-table-of-contents)

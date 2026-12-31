@@ -50,7 +50,7 @@ def test_a_comment_inside_a_bracket() -> None:
     ['x = "a # b"\n', "x = 'a # b'\n", "x = '''# not\n# a comment'''\n", 'x = """\n# no\n"""\n', "x = r'#'\n", "x = b'#'\n"],
     ids=["double", "single", "triple-single", "triple-double", "raw", "bytes"],
 )
-def test_a_hash_inside_a_string_is_not_a_comment(text) -> None:
+def test_a_hash_inside_a_string_is_not_a_comment(text: str) -> None:
     assert python_comment_spans(text) == []
 
 
@@ -74,7 +74,7 @@ def test_wide_characters_in_the_comment() -> None:
 
 
 @pytest.mark.parametrize("text", ["x = = 1  # c\n", "print 'old'  # c\n", "def f(a b):  # c\n    pass\n"])
-def test_it_needs_only_a_text_that_can_be_tokenized_not_valid_python(text) -> None:
+def test_it_needs_only_a_text_that_can_be_tokenized_not_valid_python(text: str) -> None:
     assert _found(text) == ["  # c"]
 
 
@@ -90,7 +90,7 @@ def test_an_unclosed_bracket_with_keep_gives_no_spans() -> None:
 
 
 @pytest.mark.parametrize("text", ["x = 1  # c\r\n", "x = 1  # c\r"])
-def test_other_line_endings_are_a_card(text) -> None:
+def test_other_line_endings_are_a_card(text: str) -> None:
     with pytest.raises(ParamError):
         python_comment_spans(text)
     assert python_comment_spans(text, on_error="keep") == []
@@ -104,13 +104,13 @@ def test_the_default_of_on_error_is_raise() -> None:
 # ---------------------------------------------------------------- the arguments
 
 @pytest.mark.parametrize("value", [None, 5, b"x = 1", ["x = 1"]])
-def test_the_text_must_be_a_str(value) -> None:
+def test_the_text_must_be_a_str(value: object) -> None:
     with pytest.raises(ValidationError):
         python_comment_spans(value)
 
 
 @pytest.mark.parametrize("value", ["ignore", "RAISE", "", None, True])
-def test_on_error_accepts_only_the_two_agreed_words(value) -> None:
+def test_on_error_accepts_only_the_two_agreed_words(value: object) -> None:
     with pytest.raises(ValidationError):
         python_comment_spans("x = 1\n", on_error=value)
 

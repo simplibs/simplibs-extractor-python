@@ -1,3 +1,4 @@
+from typing import Any
 from simplibs.extractor import Profile
 from simplibs.extractor.testing import assert_profile
 from simplibs.extractor_python.profiles import PYTHON_DATA_ALL
@@ -7,7 +8,7 @@ def test_is_a_profile() -> None:
     assert isinstance(PYTHON_DATA_ALL, Profile)
 
 
-def test_profile_contract(subtests) -> None:
+def test_profile_contract(subtests: Any) -> None:
     assert_profile(
         subtests,
         PYTHON_DATA_ALL,
@@ -31,7 +32,7 @@ def test_nothing_is_excluded_by_a_second_rule() -> None:
 
 
 def test_a_file_that_is_not_python_cannot_fail_here() -> None:
-    """No step reads the text, so a broken file is output as it is."""
+    # No step reads the text, so a broken file is output as it is.
     from simplibs.extractor.logic import apply_steps
 
     assert apply_steps("def f(:\r\n", PYTHON_DATA_ALL.steps, ".py") == "def f(:\r\n"

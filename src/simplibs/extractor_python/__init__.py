@@ -6,6 +6,7 @@ from .logic import (
     remove_python_decorators,
     remove_python_docstrings,
     remove_python_imports,
+    tidy_python_whitespace,
 )
 from .plugin import register_all
 
@@ -18,6 +19,7 @@ __all__ = [
     "remove_python_decorators",
     "remove_python_docstrings",
     "remove_python_imports",
+    "tidy_python_whitespace",
     # add-on of the extractor
     "register_all",
     # types
@@ -38,8 +40,7 @@ the profiles are there:
 
 ## What the Root Exports
 The steps as plain functions (`str -> str`), `register_all` (the target of the
-entry point `simplibs.extractor.plugins`) and the annotation meant for the
-caller's own signatures:
+entry point `simplibs.extractor.plugins`) and the annotation meant for the caller's own signatures:
 
     from simplibs.extractor_python import remove_python_comments, python_outline, OnError
 
@@ -52,6 +53,14 @@ Four domain folders with their own `__all__`, imported through their domain:
     from simplibs.extractor_python.profiles import PYTHON_SRC_CLEAN
 
 and the internals: `_helpers/` and `_validations/` inside the domains.
+
+## Errors
+The add-on has no exception class of its own. Its card and the refusals of its
+validated parameters carry the mark of the whole extractor family:
+
+    from simplibs.extractor.exceptions import SimplibsExtractorError
+
+It is not re-exported here.
 
 ## Spans
 The steps find ranges of characters as `simplibs.text.Span`. The type is not

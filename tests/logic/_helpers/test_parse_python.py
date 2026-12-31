@@ -18,7 +18,7 @@ def test_an_empty_text_is_an_empty_module() -> None:
 
 
 @pytest.mark.parametrize("on_error", ["raise", "keep"])
-def test_a_valid_text_gives_a_tree_in_both_modes(on_error) -> None:
+def test_a_valid_text_gives_a_tree_in_both_modes(on_error: str) -> None:
     assert isinstance(parse_python("x = 1\n", on_error), ast.Module)
 
 
@@ -27,7 +27,7 @@ def test_a_valid_text_gives_a_tree_in_both_modes(on_error) -> None:
     ["x = (\n", "print 'old'\n", "def f(:\n", "if x:\nprint(1)\n", "x = 1\0"],
     ids=["open-bracket", "python-2", "bad-signature", "no-indent", "null-byte"],
 )
-def test_a_text_that_is_not_python_is_a_card(text) -> None:
+def test_a_text_that_is_not_python_is_a_card(text: str) -> None:
     with pytest.raises(ParamError):
         parse_python(text, "raise")
 
@@ -37,12 +37,12 @@ def test_a_text_that_is_not_python_is_a_card(text) -> None:
     ["x = (\n", "print 'old'\n", "def f(:\n", "if x:\nprint(1)\n", "x = 1\0"],
     ids=["open-bracket", "python-2", "bad-signature", "no-indent", "null-byte"],
 )
-def test_a_text_that_is_not_python_gives_none_with_keep(text) -> None:
+def test_a_text_that_is_not_python_gives_none_with_keep(text: str) -> None:
     assert parse_python(text, "keep") is None
 
 
 @pytest.mark.parametrize("text", ["x = 1\r\n", "x = 1\r"])
-def test_other_line_endings_are_refused(text) -> None:
+def test_other_line_endings_are_refused(text: str) -> None:
     with pytest.raises(ParamError):
         parse_python(text, "raise")
     assert parse_python(text, "keep") is None

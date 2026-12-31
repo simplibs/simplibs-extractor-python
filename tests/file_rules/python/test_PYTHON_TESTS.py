@@ -1,3 +1,4 @@
+from typing import Any
 from pathlib import Path
 import pytest
 from simplibs.rules.testing import assert_rule_contract
@@ -24,7 +25,7 @@ INVALID = [
 ]
 
 
-def test_rule_contract(subtests) -> None:
+def test_rule_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         PYTHON_TESTS,
@@ -37,22 +38,22 @@ def test_rule_contract(subtests) -> None:
 
 
 @pytest.mark.parametrize("path", BY_NAME)
-def test_a_test_is_recognised_by_its_name(path) -> None:
+def test_a_test_is_recognised_by_its_name(path: str) -> None:
     assert PYTHON_TESTS(Path(path)) is True
 
 
 @pytest.mark.parametrize("path", BY_FOLDER)
-def test_a_test_is_recognised_by_its_folder(path) -> None:
-    """Every file in a folder called `tests` or `test` is a test helper at least, whatever it is called."""
+def test_a_test_is_recognised_by_its_folder(path: str) -> None:
+    # Every file in a folder called `tests` or `test` is a test helper at least, whatever it is called.
     assert PYTHON_TESTS(Path(path)) is True
 
 
 @pytest.mark.parametrize("path", INVALID)
-def test_a_piece_of_a_name_is_not_enough(path) -> None:
-    """The old rule asked whether the path CONTAINED `test`; the pattern is anchored at both ends."""
+def test_a_piece_of_a_name_is_not_enough(path: str) -> None:
+    # The old rule asked whether the path CONTAINED `test`; the pattern is anchored at both ends.
     assert PYTHON_TESTS(Path(path)) is False
 
 
 @pytest.mark.parametrize("path", ["latest_data.py", "contest.py", "attest.py"])
-def test_the_files_the_old_rule_threw_away_stay(path) -> None:
+def test_the_files_the_old_rule_threw_away_stay(path: str) -> None:
     assert PYTHON_TESTS(Path(path)) is False

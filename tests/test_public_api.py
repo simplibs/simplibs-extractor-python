@@ -1,8 +1,15 @@
-import pytest
-import simplibs.extractor_python as extractor_python
+import importlib
+import typing
 from pathlib import Path
 
-EXPECTED = {
+import pytest
+
+PACKAGE_NAME = "extractor_python"  # the part after `simplibs.`, filled in by the generator
+
+package = importlib.import_module(f"simplibs.{PACKAGE_NAME}")
+
+# The public names, written out by hand and grouped by what they are. Adding or removing one is a decision.
+EXPECTED: set[str] = {
     # steps
     "python_comment_spans",
     "python_outline",
@@ -10,29 +17,38 @@ EXPECTED = {
     "remove_python_decorators",
     "remove_python_docstrings",
     "remove_python_imports",
+    "tidy_python_whitespace",
     # add-on of the extractor
     "register_all",
     # types
     "OnError",
 }
 
-STEPS = [
+# The sub-packages of the root: besides the public names the package shows only these.
+SUBPACKAGES: set[str] = {"annotations", "constants", "file_rules", "logic", "actions", "presets", "profiles", "plugin"}
+
+STEPS = (
     "python_comment_spans",
     "python_outline",
     "remove_python_comments",
     "remove_python_decorators",
     "remove_python_docstrings",
     "remove_python_imports",
-]
+    "tidy_python_whitespace",
+)
 
-# The four domain folders are public through their own `__all__`, not through the root.
-DOMAINS = {
+# Names that must be of the right kind.
+CALLABLES: tuple[str, ...] = (*STEPS, "register_all")
+
+# The sub-packages that have an `__all__` of their own.
+DOMAINS: dict[str, set[str]] = {
     "actions": {
         "PythonOutline",
         "RemovePythonComments",
         "RemovePythonDecorators",
         "RemovePythonDocstrings",
         "RemovePythonImports",
+        "TidyPythonWhitespace",
     },
     "file_rules": {
         "DOT_NAME",
@@ -62,94 +78,71 @@ DOMAINS = {
     },
 }
 
-SUBPACKAGES = {"annotations", "constants", "file_rules", "logic", "actions", "presets", "profiles", "plugin"}
+# The names of the root that are the very objects of a sub-package.
+ORIGINS: dict[str, str] = {
+    **dict.fromkeys(STEPS, "logic"),
+    "register_all": "plugin",
+    "OnError": "annotations",
+}
 
 
 def test_the_public_names_are_exactly_the_agreed_ones() -> None:
-    """Adding or removing a public name is a decision; it must change this test on purpose."""
-    assert set(extractor_python.__all__) == EXPECTED
-    assert len(extractor_python.__all__) == 8
+    assert set(package.__all__) == EXPECTED
 
 
 def test_no_name_is_listed_twice() -> None:
-    assert len(extractor_python.__all__) == len(set(extractor_python.__all__))
+    assert len(package.__all__) == len(set(package.__all__))
 
 
 @pytest.mark.parametrize("name", sorted(EXPECTED))
-def test_every_public_name_exists(name) -> None:
-    assert hasattr(extractor_python, name)
+def test_every_public_name_exists(name: str) -> None:
+    assert hasattr(package, name)
 
 
 def test_a_star_import_brings_exactly_the_public_names() -> None:
     namespace: dict = {}
-    exec("from simplibs.extractor_python import *", namespace)
+    exec(f"from simplibs.{PACKAGE_NAME} import *", namespace)
     namespace.pop("__builtins__")
     assert set(namespace) == EXPECTED
 
 
 def test_nothing_else_is_public() -> None:
-    """Besides the public names, the package shows only its own sub-packages."""
-    public = {name for name in dir(extractor_python) if not name.startswith("_")}
-    assert public - set(extractor_python.__all__) <= SUBPACKAGES
+    # Besides the public names, the package shows only its own sub-packages.
+    public = {name for name in dir(package) if not name.startswith("_")}
+    assert public - set(package.__all__) <= SUBPACKAGES
 
 
-@pytest.mark.parametrize("name", [*STEPS, "register_all"])
-def test_the_steps_and_the_entry_point_are_callable(name) -> None:
-    assert callable(getattr(extractor_python, name)), name
+@pytest.mark.parametrize("name", CALLABLES)
+def test_the_functions_are_callable(name: str) -> None:
+    assert callable(getattr(package, name))
 
 
-def test_the_steps_are_the_ones_of_the_logic_layer() -> None:
-    import simplibs.extractor_python.logic as logic
+@pytest.mark.parametrize("domain", sorted(DOMAINS))
+def test_a_sub_package_lists_exactly_its_agreed_names(domain: str) -> None:
+    module = importlib.import_module(f"simplibs.{PACKAGE_NAME}.{domain}")
+    assert set(module.__all__) == DOMAINS[domain]
+    assert len(module.__all__) == len(set(module.__all__))
+    assert all(hasattr(module, name) for name in module.__all__)
 
-    for name in STEPS:
-        assert getattr(extractor_python, name) is getattr(logic, name), name
+
+@pytest.mark.parametrize(("name", "origin"), sorted(ORIGINS.items()))
+def test_a_root_name_is_the_very_object_of_its_sub_package(name: str, origin: str) -> None:
+    module = importlib.import_module(f"simplibs.{PACKAGE_NAME}.{origin}")
+    assert getattr(package, name) is getattr(module, name), name
+
+
+def test_the_package_is_marked_as_typed() -> None:
+    assert (Path(package.__file__).parent / "py.typed").is_file()
 
 
 def test_on_error_is_the_two_agreed_words() -> None:
-    import typing
-    from simplibs.extractor_python import OnError
-
-    assert typing.get_args(OnError) == ("raise", "keep")
-
-
-# ---------------------------------------------------------------- the domain folders
-
-@pytest.mark.parametrize("domain", sorted(DOMAINS))
-def test_the_domain_has_exactly_the_agreed_names(domain) -> None:
-    import importlib
-
-    module = importlib.import_module(f"simplibs.extractor_python.{domain}")
-    assert set(module.__all__) == DOMAINS[domain]
-    assert len(module.__all__) == len(set(module.__all__)), "a name is listed twice"
-
-
-@pytest.mark.parametrize("domain", sorted(DOMAINS))
-def test_every_name_of_a_domain_exists(domain) -> None:
-    import importlib
-
-    module = importlib.import_module(f"simplibs.extractor_python.{domain}")
-    for name in DOMAINS[domain]:
-        assert hasattr(module, name), name
+    assert typing.get_args(package.OnError) == ("raise", "keep")
 
 
 def test_the_root_does_not_re_export_the_domains() -> None:
-    domain_names = set().union(*DOMAINS.values())
-    assert domain_names & set(extractor_python.__all__) == set()
+    assert set().union(*DOMAINS.values()) & set(package.__all__) == set()
 
 
-def test_the_domains_do_not_share_a_name_with_each_other_by_accident() -> None:
-    """`DOT_NAME` and the like are listed once, in `file_rules`; no other domain repeats a name."""
-    seen: dict[str, str] = {}
-    repeated = []
-    for domain, names in DOMAINS.items():
-        for name in names:
-            if name in seen:
-                repeated.append(f"{name}: {seen[name]}, {domain}")
-            seen[name] = domain
-    assert repeated == []
-
-
-# ---------------------------------------------------------------- the package as a whole
-
-def test_the_package_is_marked_as_typed() -> None:
-    assert (Path(extractor_python.__file__).parent / "py.typed").is_file()
+def test_no_two_domains_share_a_name() -> None:
+    names = [name for domain in DOMAINS.values() for name in domain]
+    assert len(names) == len(set(names))

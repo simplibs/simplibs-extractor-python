@@ -5,6 +5,7 @@ from .MAIN_NAME import MAIN_NAME
 from .OUTPUT_DIRS import OUTPUT_DIRS
 from .VCS_DIRS import VCS_DIRS
 from .VENV_DIRS import VENV_DIRS
+from .root_dir_in import root_dir_in
 
 
 _DESIGN_NOTES = """
@@ -20,9 +21,10 @@ Plain imports, no `__all__` (the package root decides what is public).
 | `INIT_NAME`     | Rule | The name is `__init__.py`.                                   |
 | `IN_DUNDER_DIR` | Rule | A folder above the file starts with two underscores.         |
 | `MAIN_NAME`     | Rule | The name is `__main__.py`.                                   |
-| `OUTPUT_DIRS`   | Rule | A folder above the file is a build-output folder.            |
+| `OUTPUT_DIRS`   | Rule | The first folder is a build-output folder.                   |
 | `VCS_DIRS`      | Rule | A folder above the file is a version-control folder.         |
-| `VENV_DIRS`     | Rule | A folder above the file is a virtual environment.            |
+| `VENV_DIRS`     | Rule | A virtual environment folder (`env` at the root only).       |
+| `root_dir_in`   | Function | Builds a rule about the first folder of the path.        |
 
 ## Layering & Design
 - Every piece is one rule of one idea; the `python` folder only combines them.

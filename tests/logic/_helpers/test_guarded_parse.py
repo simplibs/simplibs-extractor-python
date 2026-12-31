@@ -11,14 +11,14 @@ def test_returns_what_the_parser_returned() -> None:
 
 
 @pytest.mark.parametrize("on_error", ["raise", "keep"])
-def test_a_good_text_gives_the_result_in_both_modes(on_error) -> None:
+def test_a_good_text_gives_the_result_in_both_modes(on_error: str) -> None:
     assert guarded_parse("x = 1\n", on_error, lambda text: len(text)) == 6
 
 
 # ---------------------------------------------------------------- the line endings
 
 @pytest.mark.parametrize("text", ["x = 1\r\ny = 2\r\n", "x = 1\ry = 2\r", "x = 1\ny = 2\r\n"], ids=["crlf", "cr", "mixed"])
-def test_a_carriage_return_is_refused_without_asking_the_parser(text) -> None:
+def test_a_carriage_return_is_refused_without_asking_the_parser(text: str) -> None:
     calls: list[str] = []
 
     def parser(value: str) -> str:
@@ -32,7 +32,7 @@ def test_a_carriage_return_is_refused_without_asking_the_parser(text) -> None:
 
 
 @pytest.mark.parametrize("text", ["x = 1\r\n", "x = 1\r"])
-def test_a_carriage_return_with_keep_gives_none(text) -> None:
+def test_a_carriage_return_with_keep_gives_none(text: str) -> None:
     assert guarded_parse(text, "keep", lambda value: value) is None
 
 
@@ -64,7 +64,7 @@ def _raising(error: BaseException):
     ],
     ids=["syntax-error", "value-error", "recursion-error", "token-error"],
 )
-def test_every_kind_of_refusal_is_a_card_or_none(error) -> None:
+def test_every_kind_of_refusal_is_a_card_or_none(error: object) -> None:
     with pytest.raises(ParamError):
         guarded_parse("x", "raise", _raising(error))
     assert guarded_parse("x", "keep", _raising(error)) is None
@@ -84,8 +84,8 @@ def test_the_line_of_a_token_error_is_in_the_card() -> None:
 
 
 @pytest.mark.parametrize("error", [KeyError("k"), TypeError("t"), ZeroDivisionError()])
-def test_an_error_that_is_not_about_the_source_is_not_hidden(error) -> None:
-    """A bug in the parser is not a bad file."""
+def test_an_error_that_is_not_about_the_source_is_not_hidden(error: object) -> None:
+    # A bug in the parser is not a bad file.
     with pytest.raises(type(error)):
         guarded_parse("x", "keep", _raising(error))
 
@@ -93,3 +93,15 @@ def test_an_error_that_is_not_about_the_source_is_not_hidden(error) -> None:
 def test_a_parser_may_return_a_falsy_result_and_it_is_returned() -> None:
     assert guarded_parse("", "raise", lambda text: []) == []
     assert guarded_parse("", "raise", lambda text: 0) == 0
+
+
+def test_a_memory_error_is_a_failed_read() -> None:
+    def parser(text: str) -> None:
+        raise MemoryError("too complex")
+
+    assert guarded_parse("x", "keep", parser) is None
+
+
+def test_warnings_about_the_source_are_silenced(recwarn: pytest.WarningsRecorder) -> None:
+    guarded_parse('x = "\\d"\n', "raise", ast.parse)
+    assert not recwarn.list

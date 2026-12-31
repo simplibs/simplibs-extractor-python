@@ -9,28 +9,42 @@ from .SourceOffsets import SourceOffsets
 _BLOCK_FIELDS = ("body", "orelse", "finalbody")
 
 
+def _skip_forward(text: str, position: int) -> int:
+    """The first position from `position` on that is not a blank and not a `\\` line continuation."""
+    while position < len(text):
+        if text[position] in " \t":
+            position += 1
+        elif text.startswith("\\\n", position):
+            position += 2
+        else:
+            break
+    return position
+
+
+def _skip_backward(text: str, position: int) -> int:
+    """The same, going back from `position`."""
+    while position > 0:
+        if text[position - 1] in " \t":
+            position -= 1
+        elif position > 1 and text[position - 2:position] == "\\\n":
+            position -= 2
+        else:
+            break
+    return position
+
+
 def _extend_over_semicolon(text: str, start: int, end: int) -> tuple[int, int]:
-    """Widen a statement's span over the `;` that joins it to its neighbour on the same line."""
+    """Widen a statement's span over the `;` that joins it to its neighbour."""
 
     # 1. A `;` after it: take it and the blanks behind it, so the next statement moves up
-    probe = end
-    while probe < len(text) and text[probe] in " \t":
-        probe += 1
+    probe = _skip_forward(text, end)
     if probe < len(text) and text[probe] == ";":
-        probe += 1
-        while probe < len(text) and text[probe] in " \t":
-            probe += 1
-        return start, probe
+        return start, _skip_forward(text, probe + 1)
 
     # 2. Otherwise a `;` before it: the statement is the last of its line, take the `;` with it
-    probe = start
-    while probe > 0 and text[probe - 1] in " \t":
-        probe -= 1
+    probe = _skip_backward(text, start)
     if probe > 0 and text[probe - 1] == ";":
-        probe -= 1
-        while probe > 0 and text[probe - 1] in " \t":
-            probe -= 1
-        return probe, end
+        return _skip_backward(text, probe - 1), end
 
     # 3. Alone on its line
     return start, end
@@ -104,7 +118,7 @@ The one primitive behind `remove_python_docstrings` and
 `remove_python_imports`: the caller decides WHICH statements go, this decides
 how to remove them so that what is left is still Python.
 
-## The Three Traps
+## The Traps
 1. **An emptied block.** `try: import x` / `else:` / a class holding only its
    docstring: a block needs a statement. It gets a `pass` — in a module, an
    empty body is fine and gets none.
@@ -113,6 +127,10 @@ how to remove them so that what is left is still Python.
    stays on a line of its own. Without it, `; x = 1` would not parse.
 3. **A statement that is not alone on its line.** `import a  # note`: only the
    statement is removed; what remains of the line is what was there besides.
+
+4. **A `;` on the other side of a line continuation.** `x = 1; \\\\` followed by
+   `import os` on the next line. A backslash at the end of a line is a blank
+   here; otherwise it stays behind and the result does not parse.
 
 ## How the `pass` Gets There
 It is inserted in front of the first statement of the block and the whole

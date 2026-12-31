@@ -1,3 +1,4 @@
+from typing import Any
 from pathlib import Path
 import pytest
 from simplibs.rules import Rule
@@ -12,7 +13,7 @@ def test_is_a_rule() -> None:
     assert isinstance(PYTHON_BASE, Rule)
 
 
-def test_rule_contract(subtests) -> None:
+def test_rule_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         PYTHON_BASE,
@@ -25,7 +26,7 @@ def test_rule_contract(subtests) -> None:
 
 
 @pytest.mark.parametrize("path", [*TAKEN, *LEFT_OUT])
-def test_decides_like_the_builder_with_its_defaults(path) -> None:
+def test_decides_like_the_builder_with_its_defaults(path: str) -> None:
     assert PYTHON_BASE(Path(path)) is build_python_base()(Path(path))
 
 

@@ -1,3 +1,4 @@
+from typing import Any
 from pathlib import Path
 import pytest
 from simplibs.path import IGNORE_VCS
@@ -17,7 +18,7 @@ INVALID = [
 ]
 
 
-def test_rule_contract(subtests) -> None:
+def test_rule_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         VCS_DIRS,
@@ -30,13 +31,13 @@ def test_rule_contract(subtests) -> None:
 
 
 @pytest.mark.parametrize("name", sorted(IGNORE_VCS))
-def test_every_name_of_the_list_of_simplibs_path_is_taken(name) -> None:
-    """The names are not kept here: the library borrows `IGNORE_VCS`, the same for every language."""
+def test_every_name_of_the_list_of_simplibs_path_is_taken(name: str) -> None:
+    # The names are not kept here: the library borrows `IGNORE_VCS`, the same for every language.
     assert VCS_DIRS(Path(name) / "a") is True
     assert VCS_DIRS(Path("pkg") / name / "a") is True
 
 
 @pytest.mark.parametrize("path", INVALID)
-def test_a_folder_name_is_compared_as_a_whole(path) -> None:
-    """`.github` is not `.git`; a file `.gitignore` is not a folder; `node_modules` and `tmp` are not version control."""
+def test_a_folder_name_is_compared_as_a_whole(path: str) -> None:
+    # `.github` is not `.git`; a file `.gitignore` is not a folder; `node_modules` and `tmp` are not version control.
     assert VCS_DIRS(Path(path)) is False

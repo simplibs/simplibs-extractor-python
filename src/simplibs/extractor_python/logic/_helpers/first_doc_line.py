@@ -17,7 +17,8 @@ def first_doc_line(node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) 
         return ""
 
     # 2. Its first non-empty line; every kind of line end counts, so a comment can never run on
-    lines = doc.strip().splitlines()
+    # (a NUL written as an escape would make the output unreadable)
+    lines = doc.replace("\0", "").strip().splitlines()
     first = lines[0].strip() if lines else ""
 
     return f"  # {first}" if first else ""

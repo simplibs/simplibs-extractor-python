@@ -40,7 +40,7 @@ def test_a_relative_import_and_a_future_import() -> None:
     ],
     ids=["function", "class", "if", "else", "try", "except", "with", "nested-function"],
 )
-def test_an_import_is_found_at_any_depth(source) -> None:
+def test_an_import_is_found_at_any_depth(source: str) -> None:
     assert len(find_imports(ast.parse(source))) == 1
 
 

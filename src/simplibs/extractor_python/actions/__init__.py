@@ -3,6 +3,7 @@ from .RemovePythonComments import RemovePythonComments
 from .RemovePythonDecorators import RemovePythonDecorators
 from .RemovePythonDocstrings import RemovePythonDocstrings
 from .RemovePythonImports import RemovePythonImports
+from .TidyPythonWhitespace import TidyPythonWhitespace
 
 
 __all__ = [
@@ -11,6 +12,7 @@ __all__ = [
     "RemovePythonDecorators",
     "RemovePythonDocstrings",
     "RemovePythonImports",
+    "TidyPythonWhitespace",
 ]
 
 
@@ -42,4 +44,5 @@ of the function (`on_error`, `docstrings`) are the options of the action.
 | `RemovePythonDecorators` | Action | Over `remove_python_decorators`.                    |
 | `RemovePythonDocstrings` | Action | Over `remove_python_docstrings`.                    |
 | `RemovePythonImports`    | Action | Over `remove_python_imports`.                       |
+| `TidyPythonWhitespace`   | Action | Over `tidy_python_whitespace`.                      |
 """

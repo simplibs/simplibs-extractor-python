@@ -30,8 +30,8 @@ def test_ascii_text_has_one_byte_per_character() -> None:
 
 
 @pytest.mark.parametrize("character", ["č", "€", "😀", "ж"], ids=["2-bytes", "3-bytes", "4-bytes", "cyrillic"])
-def test_a_node_after_a_wide_character_is_cut_at_the_right_place(character) -> None:
-    """`ast` counts the column in UTF-8 bytes; the span must be in characters, because strings are cut by those."""
+def test_a_node_after_a_wide_character_is_cut_at_the_right_place(character: str) -> None:
+    # `ast` counts the column in UTF-8 bytes; the span must be in characters, because strings are cut by those.
     text = f'x = "{character}"\ny = 1\n'
     tree = ast.parse(text)
     offsets = SourceOffsets(text)
@@ -44,7 +44,7 @@ def test_a_node_after_a_wide_character_is_cut_at_the_right_place(character) -> N
 
 
 @pytest.mark.parametrize("character", ["č", "€", "😀"])
-def test_a_second_statement_on_the_same_line_as_a_wide_character(character) -> None:
+def test_a_second_statement_on_the_same_line_as_a_wide_character(character: str) -> None:
     text = f'a = "{character}"; b = "{character}"\n'
     tree = ast.parse(text)
     offsets = SourceOffsets(text)

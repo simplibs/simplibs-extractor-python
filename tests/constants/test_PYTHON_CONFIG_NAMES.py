@@ -24,7 +24,7 @@ def test_no_name_is_listed_twice() -> None:
 
 
 def test_every_name_is_a_plain_file_name() -> None:
-    """A name is compared with the name of a file, so it holds no folder and no whitespace."""
+    # A name is compared with the name of a file, so it holds no folder and no whitespace.
     for name in PYTHON_CONFIG_NAMES:
         assert name and name == name.strip(), name
         assert "/" not in name and "\\" not in name, name
@@ -32,6 +32,6 @@ def test_every_name_is_a_plain_file_name() -> None:
 
 
 def test_names_are_written_the_way_their_tools_write_them() -> None:
-    """They are compared exactly, so `Pipfile` keeps its capital letter."""
+    # They are compared exactly, so `Pipfile` keeps its capital letter.
     assert "Pipfile" in PYTHON_CONFIG_NAMES
     assert "pipfile" not in PYTHON_CONFIG_NAMES

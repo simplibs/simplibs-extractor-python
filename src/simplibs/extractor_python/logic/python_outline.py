@@ -1,11 +1,12 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.validate import validate_call
 # Outers
 from ..annotations import OnError
 # Inners
-from ._helpers import collect_definitions, outline_node, parse_python
+from ._helpers import collect_definitions, outline_node, parse_python, strip_bom
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def python_outline(text: str, *, docstrings: bool = True, on_error: OnError = "raise") -> str:
     """Write an overview of a Python source: its classes and functions as signatures without bodies.
 
@@ -27,7 +28,7 @@ def python_outline(text: str, *, docstrings: bool = True, on_error: OnError = "r
     """
 
     # 1. Parse; a text that could not be read is not touched
-    tree = parse_python(text, on_error)
+    tree = parse_python(strip_bom(text), on_error)
     if tree is None:
         return text
 

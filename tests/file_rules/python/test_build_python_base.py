@@ -1,3 +1,4 @@
+from typing import Any
 from pathlib import Path
 import pytest
 from simplibs.exception import ValidationError
@@ -34,7 +35,7 @@ def test_returns_a_rule() -> None:
     [(True, True), (True, False), (False, True), (False, False)],
     ids=["both", "init-only", "main-only", "neither"],
 )
-def test_rule_contract(subtests, include_init, include_main) -> None:
+def test_rule_contract(subtests: Any, include_init: bool, include_main: bool) -> None:
     taken = [*ALWAYS_TAKEN, *(INIT if include_init else []), *(MAIN if include_main else [])]
     left_out = [*ALWAYS_LEFT_OUT, *([] if include_init else INIT), *([] if include_main else MAIN)]
     assert_rule_contract(
@@ -49,7 +50,7 @@ def test_rule_contract(subtests, include_init, include_main) -> None:
 
 
 def test_the_defaults_take_the_package_files() -> None:
-    """The old rule dropped every name that starts with two underscores; now both package files are taken."""
+    # The old rule dropped every name that starts with two underscores; now both package files are taken.
     rule = build_python_base()
     assert all(rule(path) is True for path in _paths(INIT, MAIN))
 
@@ -83,7 +84,7 @@ def test_every_call_builds_its_own_rule() -> None:
 
 @pytest.mark.parametrize("option", ["include_init", "include_main"])
 @pytest.mark.parametrize("value", ["yes", None, [True]])
-def test_the_switches_must_be_bool(option, value) -> None:
+def test_the_switches_must_be_bool(option: str, value: object) -> None:
     with pytest.raises(ValidationError):
         build_python_base(**{option: value})
 

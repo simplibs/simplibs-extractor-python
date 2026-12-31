@@ -359,7 +359,7 @@ result = extract(source="my_project", profile="python/src-clean")
 [f.relative for f in result.ok_files]                    # -> ['src/app.py', 'src/config.py']      no test_*.py, no setup.py
 ```
 
-A folder called `env` that is something else (a settings package, say) is left out too — see the
+A folder called `env` at the root of the source that is something else (a settings package, say) is left out too — see the
 [known limit](README_EXTRACTOR_PYTHON_CONSTANTS.md#python_venv_dir_names).
 
 <details>

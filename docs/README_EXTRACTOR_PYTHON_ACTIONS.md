@@ -49,6 +49,7 @@ as the function (see [Errors of this package](#errors-of-this-package)).
 | `RemovePythonDocstrings` | `remove_python_docstrings` | `on_error`                        |
 | `RemovePythonImports`    | `remove_python_imports`    | `on_error`                        |
 | `PythonOutline`          | `python_outline`           | `docstrings`, `on_error`          |
+| `TidyPythonWhitespace`   | `tidy_python_whitespace`   | `keep_blank_lines`, `on_error`    |
 
 `python_comment_spans` has no action: it does not turn a text into a text but into a list of positions, so it is not a
 step of a pipeline.
@@ -62,6 +63,7 @@ step of a pipeline.
 * [`RemovePythonImports`](#removepythonimports)
 * [`RemovePythonDecorators`](#removepythondecorators)
 * [`PythonOutline`](#pythonoutline)
+* [`TidyPythonWhitespace`](#tidypythonwhitespace)
 * [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../README.md#-actions--the-steps-as-pipeline-actions)
@@ -102,6 +104,7 @@ RemovePythonComments = create_action(
     remove_python_comments,
     main_param="text",
     class_name="RemovePythonComments",
+    exception=SimplibsExtractorError,
 )
 ```
 
@@ -140,6 +143,7 @@ RemovePythonDocstrings = create_action(
     remove_python_docstrings,
     main_param="text",
     class_name="RemovePythonDocstrings",
+    exception=SimplibsExtractorError,
 )
 ```
 
@@ -178,6 +182,7 @@ RemovePythonImports = create_action(
     remove_python_imports,
     main_param="text",
     class_name="RemovePythonImports",
+    exception=SimplibsExtractorError,
 )
 ```
 
@@ -216,6 +221,7 @@ RemovePythonDecorators = create_action(
     remove_python_decorators,
     main_param="text",
     class_name="RemovePythonDecorators",
+    exception=SimplibsExtractorError,
 )
 ```
 
@@ -260,6 +266,38 @@ PythonOutline = create_action(
     python_outline,
     main_param="text",
     class_name="PythonOutline",
+    exception=SimplibsExtractorError,
+)
+```
+
+</details>
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
+### `TidyPythonWhitespace`
+
+**Cleans the whitespace and leaves the strings alone.** Action over
+[`tidy_python_whitespace`](logic/README_EXTRACTOR_PYTHON_LOGIC.md#tidy_python_whitespace).
+
+```python
+TidyPythonWhitespace(keep_blank_lines=False)("x = 1\n\ny = 2\n")     # -> 'x = 1\ny = 2\n'
+```
+
+**Main input:** `text` (`str`). **Options:** `keep_blank_lines` (default `True`), `on_error` (default `"raise"`).
+**Returns:** `str`.
+
+<details>
+<summary>🔍 Under the hood</summary>
+
+```python
+TidyPythonWhitespace = create_action(
+    tidy_python_whitespace,
+    main_param="text",
+    class_name="TidyPythonWhitespace",
+    exception=SimplibsExtractorError,
+    use_logging=False,
 )
 ```
 
@@ -272,7 +310,7 @@ PythonOutline = create_action(
 ## Errors of this package
 
 This package raises **no cards of its own** here. An unreadable source is the card of the function underneath,
-`CODE_EXTRACTOR_PYTHON_SOURCE_INVALID` — see [Errors of the steps](logic/README_EXTRACTOR_PYTHON_LOGIC.md#errors-of-this-package).
+`EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR` — see [Errors of the steps](logic/README_EXTRACTOR_PYTHON_LOGIC.md#errors-of-this-package).
 A wrong type of an option (`on_error="ignore"`) is a `ValidationError` from
 [`simplibs-validate`](https://pypi.org/project/simplibs-validate/), raised by the action that receives it.
 

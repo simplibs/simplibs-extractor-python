@@ -1,3 +1,4 @@
+from typing import Any
 import pytest
 from simplibs.exception import ParamError
 from simplibs.extractor import Profile
@@ -10,7 +11,7 @@ def test_is_a_profile() -> None:
     assert isinstance(PYTHON_CODE_CLEAN, Profile)
 
 
-def test_profile_contract(subtests) -> None:
+def test_profile_contract(subtests: Any) -> None:
     assert_profile(
         subtests,
         PYTHON_CODE_CLEAN,
@@ -60,6 +61,6 @@ def test_a_file_is_cleaned() -> None:
 
 
 def test_a_file_that_is_not_python_makes_its_step_raise() -> None:
-    """The extractor turns it into an `error` of that one file; the others go on."""
+    # The extractor turns it into an `error` of that one file; the others go on.
     with pytest.raises(ParamError):
         PYTHON_CODE_CLEAN.steps[".py"]("def f(:\n")

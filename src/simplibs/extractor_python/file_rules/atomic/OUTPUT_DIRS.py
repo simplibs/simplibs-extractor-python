@@ -1,12 +1,13 @@
 from typing import Final
-from simplibs.path.rules import AnyParentNameIs
-from simplibs.rules import IsIn, Rule
+from simplibs.rules import Rule
 # Outers
 from ...constants import PYTHON_OUTPUT_DIR_NAMES
+# Inners
+from .root_dir_in import root_dir_in
 
 
-OUTPUT_DIRS: Final[Rule] = AnyParentNameIs(IsIn(PYTHON_OUTPUT_DIR_NAMES))
-"""The file lies inside a build-output folder."""
+OUTPUT_DIRS: Final[Rule] = root_dir_in(PYTHON_OUTPUT_DIR_NAMES)
+"""The file lies inside a build-output folder at the root of the source."""
 
 
 _DESIGN_NOTES = """
@@ -14,4 +15,5 @@ _DESIGN_NOTES = """
 
 ## Purpose
 Part of the strict Python exclusion. See `PYTHON_OUTPUT_DIR_NAMES`.
+Only the first folder is judged (`root_dir_in`): `src/pkg/build/` is a package.
 """

@@ -1,3 +1,4 @@
+from typing import Any
 import pytest
 from simplibs.actions import Action
 from simplibs.actions.testing import assert_action
@@ -26,7 +27,7 @@ def test_is_an_action() -> None:
     assert isinstance(PYTHON_NO_IMPORTS, Action)
 
 
-def test_the_errors_of_the_first_steps_come_through(subtests) -> None:
+def test_the_errors_of_the_first_steps_come_through(subtests: Any) -> None:
     assert_action(
         subtests,
         PYTHON_NO_IMPORTS,
@@ -70,13 +71,11 @@ def test_a_block_that_had_only_an_import_gets_a_pass() -> None:
     )
 
 
-def test_blank_lines_inside_a_multi_line_string_go_too() -> None:
-    """Known and written down in the design notes: `COMPACT` does not know about strings."""
-    assert _body(PYTHON_NO_IMPORTS('x = """a\n\nb"""\n')) == 'x = """a\nb"""'
-
+def test_blank_lines_inside_a_multi_line_string_stay() -> None:
+    assert _body(PYTHON_NO_IMPORTS('x = """a\n\nb"""\n')) == 'x = """a\n\nb"""'
 
 @pytest.mark.parametrize("text", [SOURCE, "import a\n\n\nx = 1  # c\n", "@dec\nclass A:\n    '''Doc.'''\n"])
-def test_a_second_run_changes_nothing(text) -> None:
+def test_a_second_run_changes_nothing(text: str) -> None:
     once = PYTHON_NO_IMPORTS(text)
     assert PYTHON_NO_IMPORTS(once) == once
 

@@ -13,10 +13,11 @@ from simplibs.extractor_python import (
     remove_python_decorators,
     remove_python_docstrings,
     remove_python_imports,
+    tidy_python_whitespace,
 )
 ```
 
-All six are exported from the package root. The same steps as pipeline actions live in
+All seven are exported from the package root. The same steps as pipeline actions live in
 [`actions`](../README_EXTRACTOR_PYTHON_ACTIONS.md).
 
 ## What each step takes away
@@ -87,14 +88,16 @@ their own here — they are not part of the interface — but they explain why t
 
 | Helper                    | What it does                                                                                           |
 |---------------------------|--------------------------------------------------------------------------------------------------------|
-| `guarded_parse`           | The one place where reading fails. Catches `SyntaxError`, `ValueError`, `RecursionError` and `tokenize.TokenError`, and lets `on_error` decide. Anything else is a bug and is not hidden. |
+| `guarded_parse`           | The one place where reading fails. Catches `SyntaxError`, `ValueError`, `RecursionError`, `MemoryError` and `tokenize.TokenError`, and lets `on_error` decide. Anything else is a bug and is not hidden. `SyntaxWarning`s about the source are silenced. |
 | `parse_python`            | `ast.parse` under that guard; `None` means "leave the text alone".                                     |
 | `SourceOffsets`           | Turns the positions of `ast` (columns in **UTF-8 bytes**) and `tokenize` (characters) into offsets in the text, so `é` or `€` in front of a node does not shift a cut. |
-| `cut_statements`          | Removes simple statements and keeps the syntax: gives an emptied block a `pass`, takes a `;` with a statement that shared its line. |
+| `cut_statements`          | Removes simple statements and keeps the syntax: gives an emptied block a `pass`, takes a `;` with a statement that shared its line, also across a `\\` continuation. |
+| `collect_comment_spans`, `find_string_spans` | Find the comments and the string literals with the tokenizer. |
+| `strip_bom`               | Takes a leading byte order mark off; a step that fails still returns the text as given. |
 | `find_docstrings`, `find_imports`, `find_decorator_spans` | Find **what** to cut.                                                      |
 | `collect_definitions`, `outline_node`, `first_doc_line`, `format_type_params` | Build the outline.                                       |
 | `describe_source_failure` | From an exception of the parser to a reason and a line.                                                |
-| `raise_python_source_error` | The card `CODE_EXTRACTOR_PYTHON_SOURCE_INVALID` (see [Errors of this package](#errors-of-this-package)). |
+| `raise_python_source_error` | The card `EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR` (see [Errors of this package](#errors-of-this-package)). |
 
 ---
 
@@ -106,6 +109,7 @@ their own here — they are not part of the interface — but they explain why t
 * [`remove_python_imports`](#remove_python_imports)
 * [`remove_python_decorators`](#remove_python_decorators)
 * [`python_outline`](#python_outline)
+* [`tidy_python_whitespace`](#tidy_python_whitespace)
 * [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../../README.md#-logic--the-steps-that-read-python)
@@ -130,7 +134,7 @@ The tokenizer marks every `#` comment; the span of each one runs from the **blan
 
 **Raises:**
 
-* `ParamError` (`CODE_EXTRACTOR_PYTHON_SOURCE_INVALID`) — the text cannot be tokenized and `on_error` is `"raise"`.
+* `ParamError` (`EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR`) — the text cannot be tokenized and `on_error` is `"raise"`.
 * `ValidationError` — `text` is not a `str`, or `on_error` is not one of the two values.
 
 **Example usage:**
@@ -167,7 +171,7 @@ still have its comments found.
 <summary>🔍 Under the hood</summary>
 
 ```python
-def _collect_comment_spans(text: str) -> list[Span]:
+def collect_comment_spans(text: str) -> list[Span]:
 
     # 1. Every COMMENT token, with the blanks in front of it
     offsets = SourceOffsets(text)
@@ -184,14 +188,16 @@ def _collect_comment_spans(text: str) -> list[Span]:
     return spans
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def python_comment_spans(text: str, *, on_error: OnError = "raise") -> list[Span]:
 
     # 1. Tokenize under the guard
-    spans = guarded_parse(text, on_error, _collect_comment_spans)
+    source = strip_bom(text)
+    spans = guarded_parse(source, on_error, collect_comment_spans)
 
-    # 2. A text that could not be read has no spans
-    return spans or []
+    # 2. Positions count in the text as given; a text that could not be read has no spans
+    shift = len(text) - len(source)
+    return [(start + shift, end + shift) for start, end in spans or []]
 ```
 
 `tokenize` reports positions as `(row, column)`; `SourceOffsets.token_offset` turns each into an offset in the text.
@@ -222,7 +228,7 @@ A step of the profiles `python/code-clean`, `python/src-clean` and `python/code-
 
 **Raises:**
 
-* `ParamError` (`CODE_EXTRACTOR_PYTHON_SOURCE_INVALID`) — the text cannot be tokenized and `on_error` is `"raise"`.
+* `ParamError` (`EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR`) — the text cannot be tokenized and `on_error` is `"raise"`.
 * `ValidationError` — a wrong type of an argument.
 
 **Example usage:**
@@ -252,14 +258,17 @@ rule of `remove_spans`.
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def remove_python_comments(text: str, *, on_error: OnError = "raise") -> str:
 
-    # 1. Find the comments
-    spans = python_comment_spans(text, on_error=on_error)
+    # 1. Find the comments; None means the text could not be read and `on_error` is "keep"
+    source = strip_bom(text)
+    spans = guarded_parse(source, on_error, collect_comment_spans)
+    if spans is None:
+        return text
 
     # 2. Cut them; strings that merely contain a `#` were never found
-    return remove_spans(text, spans)
+    return remove_spans(source, spans)
 ```
 
 Two lines: **finding** and **cutting** are separate jobs. `remove_spans` — the shared primitive of
@@ -289,7 +298,7 @@ A step of the profiles `python/code-clean`, `python/src-clean` and `python/code-
 
 **Raises:**
 
-* `ParamError` (`CODE_EXTRACTOR_PYTHON_SOURCE_INVALID`) — the text cannot be parsed and `on_error` is `"raise"`.
+* `ParamError` (`EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR`) — the text cannot be parsed and `on_error` is `"raise"`.
 * `ValidationError` — a wrong type of an argument.
 
 **Example usage:**
@@ -325,16 +334,17 @@ docstring statements taken out (and a `Pass` where a body would be empty).
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def remove_python_docstrings(text: str, *, on_error: OnError = "raise") -> str:
 
     # 1. Parse; a text that could not be read is not touched
-    tree = parse_python(text, on_error)
+    source = strip_bom(text)
+    tree = parse_python(source, on_error)
     if tree is None:
         return text
 
     # 2. Cut the docstring statements
-    return cut_statements(text, tree, find_docstrings(tree), SourceOffsets(text))
+    return cut_statements(source, tree, find_docstrings(tree), SourceOffsets(source))
 ```
 
 `find_docstrings` walks the tree and collects the first statement of every module, class and function when it is a string
@@ -365,7 +375,7 @@ The step of `python/code-no-imports`: the logic without its dependencies.
 
 **Raises:**
 
-* `ParamError` (`CODE_EXTRACTOR_PYTHON_SOURCE_INVALID`) — the text cannot be parsed and `on_error` is `"raise"`.
+* `ParamError` (`EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR`) — the text cannot be parsed and `on_error` is `"raise"`.
 * `ValidationError` — a wrong type of an argument.
 
 **Example usage:**
@@ -402,7 +412,7 @@ refers to `Path` or `np` without the line that says where they come from. That i
 the wiring.
 
 **A blank line that was there stays.** After the first line of a file is removed, a blank line that followed it is now the
-first line. The presets that use this step finish with `COMPACT`, which removes it.
+first line. The presets that use this step finish with a whitespace cleanup, which removes it.
 
 **The guarantee.** For a text that parses, the syntax tree of the result equals the tree of the original without the
 `Import` and `ImportFrom` statements (and a `Pass` where a body would be empty).
@@ -411,16 +421,17 @@ first line. The presets that use this step finish with `COMPACT`, which removes 
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def remove_python_imports(text: str, *, on_error: OnError = "raise") -> str:
 
     # 1. Parse; a text that could not be read is not touched
-    tree = parse_python(text, on_error)
+    source = strip_bom(text)
+    tree = parse_python(source, on_error)
     if tree is None:
         return text
 
     # 2. Cut the import statements
-    return cut_statements(text, tree, find_imports(tree), SourceOffsets(text))
+    return cut_statements(source, tree, find_imports(tree), SourceOffsets(source))
 ```
 
 ```python
@@ -456,7 +467,7 @@ is registered or wrapped, not what it does.
 
 **Raises:**
 
-* `ParamError` (`CODE_EXTRACTOR_PYTHON_SOURCE_INVALID`) — the text cannot be parsed and `on_error` is `"raise"`.
+* `ParamError` (`EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR`) — the text cannot be parsed and `on_error` is `"raise"`.
 * `ValidationError` — a wrong type of an argument.
 
 **Example usage:**
@@ -488,16 +499,17 @@ first — see [the order in a chain](#order-in-a-chain).
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def remove_python_decorators(text: str, *, on_error: OnError = "raise") -> str:
 
     # 1. Parse; a text that could not be read is not touched
-    tree = parse_python(text, on_error)
+    source = strip_bom(text)
+    tree = parse_python(source, on_error)
     if tree is None:
         return text
 
     # 2. Cut each decorator from its `@`
-    return remove_spans(text, find_decorator_spans(text, tree, SourceOffsets(text)))
+    return remove_spans(source, find_decorator_spans(source, tree, SourceOffsets(source)))
 ```
 
 ```python
@@ -574,7 +586,7 @@ reader with a limited window, the signatures are most of what is needed to ask t
 
 **Raises:**
 
-* `ParamError` (`CODE_EXTRACTOR_PYTHON_SOURCE_INVALID`) — the text cannot be parsed and `on_error` is `"raise"`.
+* `ParamError` (`EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR`) — the text cannot be parsed and `on_error` is `"raise"`.
 * `ValidationError` — a wrong type of an argument.
 
 **Example usage:**
@@ -631,11 +643,11 @@ changes the spacing, and the one whose `on_error="keep"` returns something diffe
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def python_outline(text: str, *, docstrings: bool = True, on_error: OnError = "raise") -> str:
 
     # 1. Parse; a text that could not be read is not touched
-    tree = parse_python(text, on_error)
+    tree = parse_python(strip_bom(text), on_error)
     if tree is None:
         return text
 
@@ -713,7 +725,7 @@ def outline_node(node, depth: int, docstrings: bool) -> list[str]:
     return lines
 ```
 
-`first_doc_line` uses `splitlines()` and not `split("\n")`: a docstring can hold a `\r` or a form feed written as an
+`first_doc_line` drops a NUL written as an escape and uses `splitlines()` and not `split("\n")`: a docstring can hold a `\r` or a form feed written as an
 escape, and cut by `\n` only such a character would end up in the output, where `ast` would take it for a line end and
 turn the rest of the comment into code.
 
@@ -723,13 +735,80 @@ turn the rest of the comment into code.
 
 ---
 
+### `tidy_python_whitespace`
+
+**Cleans the whitespace of a Python source and leaves every string as it is.**
+
+**Parameters:** `text` (`str`); keyword-only `keep_blank_lines` (`bool`, `True`: one blank line at most and none at the
+edges, `False`: no blank lines at all) and `on_error` (`OnError`, `"raise"`).
+
+**Returns:** `str` without trailing spaces. The inside of a string literal is never changed.
+
+**Raises:**
+
+* `ParamError` (`EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR`) — the text cannot be tokenized and `on_error` is `"raise"`.
+* `ValidationError` — an argument has a wrong type or value.
+
+```python
+tidy_python_whitespace("x = 1   \n\n\n\ny = 2\n")                            # -> 'x = 1\n\ny = 2\n'
+tidy_python_whitespace("x = 1\n\ny = 2\n", keep_blank_lines=False)            # -> 'x = 1\ny = 2\n'
+```
+
+<details>
+<summary>🔍 Under the hood</summary>
+
+```python
+@validate_call(exception=SimplibsExtractorError)
+def tidy_python_whitespace(text: str, *, keep_blank_lines: bool = True, on_error: OnError = "raise") -> str:
+
+    # 1. Where the strings are
+    source = strip_bom(text)
+    spans = guarded_parse(source, on_error, find_string_spans)
+    if spans is None:
+        return text
+
+    # 2. Hide them behind marks, one line each
+    hidden: list[str] = []
+    pieces: list[str] = []
+
+    def hide(value: str) -> str:
+        hidden.append(value)
+        return f"\x00{len(hidden) - 1}\x00"
+
+    previous = 0
+    for start, end in spans:
+        pieces += [source[previous:start], hide(source[start:end])]
+        previous = end
+    pieces.append(source[previous:])
+    masked = _CONTINUED_INTO_BLANK.sub(lambda match: hide(match.group()), "".join(pieces))
+
+    # 3. Clean what is left
+    masked = strip_trailing_spaces(masked)
+    if keep_blank_lines:
+        masked = trim_blank_edges(squeeze_blank_lines(masked, max_consecutive=1))
+    else:
+        masked = remove_empty_lines(masked)
+
+    # 4. Put the hidden pieces back
+    return _MARK.sub(lambda match: hidden[int(match.group(1))], masked)
+```
+
+`_MARK` and `_CONTINUED_INTO_BLANK` are two patterns of the module: the first finds a mark again, the second the empty
+line after a `\\`, which has to stay.
+
+</details>
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
 ## Errors of this package
 
-All six steps raise **one** card, and only when `on_error="raise"`:
+All seven steps raise **one** card, and only when `on_error="raise"`:
 
 | Error name                             | Class        | Wraps        | Raised when                                                                          |
 |----------------------------------------|--------------|--------------|--------------------------------------------------------------------------------------|
-| `CODE_EXTRACTOR_PYTHON_SOURCE_INVALID` | `ParamError` | `ValueError` | The text cannot be read as Python: a syntax error, a bad indentation, an unterminated string or bracket, a null character, line endings other than `\n`. |
+| `EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR` | `ParamError` | `ValueError`, `SimplibsExtractorError` | The text cannot be read as Python: a syntax error, a bad indentation, an unterminated string or bracket, a null character, line endings other than `\n`. |
 
 ```python
 remove_python_imports("print 'hello'\n")

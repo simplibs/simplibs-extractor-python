@@ -1,3 +1,4 @@
+from typing import Any
 from pathlib import Path
 import pytest
 from simplibs.rules.testing import assert_rule_contract
@@ -7,7 +8,7 @@ VALID = ["__init__.py", "pkg/__init__.py", "a/b/c/__init__.py"]
 INVALID = ["init.py", "__main__.py", "__init__.pyi", "pkg/__init__", "my__init__.py", "pkg/__init__.py/a.py", "a.py"]
 
 
-def test_rule_contract(subtests) -> None:
+def test_rule_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         INIT_NAME,
@@ -20,10 +21,10 @@ def test_rule_contract(subtests) -> None:
 
 
 @pytest.mark.parametrize("path", VALID)
-def test_the_file_called_init_is_taken(path) -> None:
+def test_the_file_called_init_is_taken(path: str) -> None:
     assert INIT_NAME(Path(path)) is True
 
 
 @pytest.mark.parametrize("path", INVALID)
-def test_any_other_name_is_not(path) -> None:
+def test_any_other_name_is_not(path: str) -> None:
     assert INIT_NAME(Path(path)) is False

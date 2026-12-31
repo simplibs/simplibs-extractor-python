@@ -19,7 +19,7 @@ def test_a_class_without_type_parameters_gives_nothing() -> None:
 
 
 def test_a_node_that_has_no_such_field_gives_nothing() -> None:
-    """Older Pythons have no `type_params` at all, and a node of another kind has none either."""
+    # Older Pythons have no `type_params` at all, and a node of another kind has none either.
     assert format_type_params(ast.Pass()) == ""
 
 
@@ -46,3 +46,10 @@ def test_a_constraint_tuple() -> None:
 @NEW_SYNTAX
 def test_an_async_function() -> None:
     assert format_type_params(_node("async def f[T](x: T): ...\n")) == "[T]"
+
+
+def test_the_parameters_are_written_on_every_python() -> None:
+    # A node with the field set by hand, so that this is tested on Pythons without the syntax too
+    node = ast.Pass()
+    node.type_params = [ast.Name("T"), ast.Name("U")]
+    assert format_type_params(node) == "[T, U]"

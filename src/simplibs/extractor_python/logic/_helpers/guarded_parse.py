@@ -1,4 +1,5 @@
 import tokenize
+import warnings
 from collections.abc import Callable
 from typing import TypeVar
 # Outers
@@ -34,8 +35,12 @@ def guarded_parse(text: str, on_error: OnError, parser: Callable[[str], T]) -> T
     # 2. Read it
     else:
         try:
-            return parser(text)
-        except (SyntaxError, ValueError, RecursionError, tokenize.TokenError) as exc:
+            with warnings.catch_warnings():
+                # Python 3.11 says DeprecationWarning where newer ones say SyntaxWarning
+                warnings.simplefilter("ignore", SyntaxWarning)
+                warnings.simplefilter("ignore", DeprecationWarning)
+                return parser(text)
+        except (SyntaxError, ValueError, RecursionError, MemoryError, tokenize.TokenError) as exc:
             failure = describe_source_failure(exc)
 
     # 3. What a failure means
@@ -54,8 +59,15 @@ have the same question when it fails. This is where it is answered, once.
 ## The Exceptions
 `SyntaxError` (and its `IndentationError`), `ValueError` (a null byte, before
 Python 3.12), `RecursionError` (a source nested deeper than the parser
-goes) and `tokenize.TokenError` (an unterminated string or bracket).
+goes), `MemoryError` (what Python 3.12 says when its parser stack is full)
+and `tokenize.TokenError` (an unterminated string or bracket).
 Anything else is a bug and is not hidden.
+
+## No Warnings of the Source
+`ast.parse` warns about things like `"\\d"` in the source it reads, as
+`<unknown>:1: SyntaxWarning` (`DeprecationWarning` on Python 3.11). That is about the file being extracted, not
+about this run, so it is silenced. `catch_warnings` changes process-wide
+state; like `extract()` of the extractor, it is not meant for threads.
 
 ## Why `\\r` Is a Failure
 `ast` counts a lone `\\r` as a line end, the offset table does not. A cut by

@@ -80,7 +80,7 @@ The extractor calls it, with no arguments, for every installed add-on (the entry
 
 **Raises:**
 
-* `AlreadyExistsError` (`EXTRACTOR_PROFILE_EXISTS`) — the card of `register_profile`: a key is taken and
+* `AlreadyExistsError` (`EXTRACTOR_PROFILE_EXISTS_ERROR`) — the card of `register_profile`: a key is taken and
   `replace_existing` is `False`.
 * `ValidationError` — `replace_existing` is not a `bool`.
 
@@ -108,7 +108,7 @@ registered with `register_profile` from your own code (see
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def register_all(*, replace_existing: bool = True) -> list[str]:
 
     # 1. Register each profile
@@ -133,7 +133,7 @@ collects the keys from what was registered, not from what it meant to register. 
 ## Errors of this package
 
 This package raises **no cards of its own**. The one card that can come out of `register_all` is the card of the
-extractor's registry (`EXTRACTOR_PROFILE_EXISTS`), and only with `replace_existing=False`.
+extractor's registry (`EXTRACTOR_PROFILE_EXISTS_ERROR`), and only with `replace_existing=False`.
 
 [▲ Back to top](#-table-of-contents)
 

@@ -29,7 +29,7 @@ SAMPLES = [
     ],
     ids=["after-code", "own-line", "between", "indented", "shebang", "in-bracket", "no-final-newline", "wide-characters"],
 )
-def test_the_comments_go_and_the_code_stays(text, expected) -> None:
+def test_the_comments_go_and_the_code_stays(text: str, expected: str) -> None:
     assert remove_python_comments(text) == expected
 
 
@@ -51,7 +51,7 @@ def test_a_text_without_comments_stays_as_it_is() -> None:
     ['x = "a # b"\n', "x = '''# not\n# a comment'''\n", 'x = """\n# no\n"""\n', "x = r'#'\n"],
     ids=["double", "triple-single", "triple-double", "raw"],
 )
-def test_a_hash_inside_a_string_is_never_touched(text) -> None:
+def test_a_hash_inside_a_string_is_never_touched(text: str) -> None:
     assert remove_python_comments(text) == text
 
 
@@ -62,18 +62,18 @@ def test_the_empty_lines_around_a_comment_stay() -> None:
 # ---------------------------------------------------------------- the guarantees of the design notes
 
 @pytest.mark.parametrize("text", SAMPLES)
-def test_the_syntax_tree_does_not_change(text) -> None:
+def test_the_syntax_tree_does_not_change(text: str) -> None:
     assert ast.dump(ast.parse(remove_python_comments(text))) == ast.dump(ast.parse(text))
 
 
 @pytest.mark.parametrize("text", SAMPLES)
-def test_a_second_run_changes_nothing(text) -> None:
+def test_a_second_run_changes_nothing(text: str) -> None:
     once = remove_python_comments(text)
     assert remove_python_comments(once) == once
 
 
 @pytest.mark.parametrize("text", SAMPLES)
-def test_no_comment_is_left(text) -> None:
+def test_no_comment_is_left(text: str) -> None:
     assert "#" not in remove_python_comments(text).replace('"a # b"', "")
 
 
@@ -94,7 +94,7 @@ def test_an_unclosed_bracket_with_keep_gives_the_text_back() -> None:
 
 
 @pytest.mark.parametrize("text", ["x = 1  # c\r\n", "x = 1  # c\r"])
-def test_other_line_endings_are_a_card_or_the_same_text(text) -> None:
+def test_other_line_endings_are_a_card_or_the_same_text(text: str) -> None:
     with pytest.raises(ParamError):
         remove_python_comments(text)
     assert remove_python_comments(text, on_error="keep") == text
@@ -108,13 +108,13 @@ def test_the_default_of_on_error_is_raise() -> None:
 # ---------------------------------------------------------------- the arguments
 
 @pytest.mark.parametrize("value", [None, 5, b"x = 1", ["x = 1"]])
-def test_the_text_must_be_a_str(value) -> None:
+def test_the_text_must_be_a_str(value: object) -> None:
     with pytest.raises(ValidationError):
         remove_python_comments(value)
 
 
 @pytest.mark.parametrize("value", ["ignore", "RAISE", "", None, True])
-def test_on_error_accepts_only_the_two_agreed_words(value) -> None:
+def test_on_error_accepts_only_the_two_agreed_words(value: object) -> None:
     with pytest.raises(ValidationError):
         remove_python_comments("x = 1\n", on_error=value)
 

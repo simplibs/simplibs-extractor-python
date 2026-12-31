@@ -52,7 +52,7 @@ def test_a_text_without_a_final_newline() -> None:
     ],
     ids=["first", "last", "middle", "two-first", "blanks-after", "blanks-before"],
 )
-def test_the_semicolon_that_joined_the_statement_goes_with_it(text, expected) -> None:
+def test_the_semicolon_that_joined_the_statement_goes_with_it(text: str, expected: str) -> None:
     assert _cut_imports(text) == expected
 
 
@@ -103,7 +103,7 @@ def test_a_finally_left_empty_gets_a_pass() -> None:
     ],
     ids=["for", "while", "with", "for-else"],
 )
-def test_every_kind_of_block_gets_its_pass(text, expected) -> None:
+def test_every_kind_of_block_gets_its_pass(text: str, expected: str) -> None:
     assert _cut_imports(text) == expected
 
 
@@ -180,7 +180,7 @@ def test_a_statement_that_is_not_in_the_tree_is_ignored() -> None:
         "class A:\n    import a\n    def m(self):\n        import b\n",
     ],
 )
-def test_the_result_is_always_valid_python(text) -> None:
+def test_the_result_is_always_valid_python(text: str) -> None:
     ast.parse(_cut_imports(text))
 
 

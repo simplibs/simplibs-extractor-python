@@ -1,12 +1,13 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.text import remove_spans
 from simplibs.validate import validate_call
 # Outers
 from ..annotations import OnError
 # Inners
-from .python_comment_spans import python_comment_spans
+from ._helpers import collect_comment_spans, guarded_parse, strip_bom
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def remove_python_comments(text: str, *, on_error: OnError = "raise") -> str:
     """Remove all comments from a Python source.
 
@@ -21,11 +22,14 @@ def remove_python_comments(text: str, *, on_error: OnError = "raise") -> str:
         ParamError: The text cannot be tokenized and `on_error` is `"raise"`.
     """
 
-    # 1. Find the comments
-    spans = python_comment_spans(text, on_error=on_error)
+    # 1. Find the comments; None means the text could not be read and `on_error` is "keep"
+    source = strip_bom(text)
+    spans = guarded_parse(source, on_error, collect_comment_spans)
+    if spans is None:
+        return text
 
     # 2. Cut them; strings that merely contain a `#` were never found
-    return remove_spans(text, spans)
+    return remove_spans(source, spans)
 
 
 _DESIGN_NOTES = """

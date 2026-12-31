@@ -1,3 +1,4 @@
+from typing import Any
 import ast
 import pytest
 from simplibs.actions import Action
@@ -26,7 +27,7 @@ def test_is_an_action() -> None:
     assert isinstance(PYTHON_CLEAN, Action)
 
 
-def test_the_errors_of_the_first_steps_come_through(subtests) -> None:
+def test_the_errors_of_the_first_steps_come_through(subtests: Any) -> None:
     assert_action(
         subtests,
         PYTHON_CLEAN,
@@ -73,7 +74,7 @@ def test_an_empty_text_stays_empty() -> None:
 
 
 @pytest.mark.parametrize("text", [SOURCE, "x = 1  # c\n\n\n\ny = 2\n", "def f():\n    '''Doc.'''\n"])
-def test_a_second_run_changes_nothing(text) -> None:
+def test_a_second_run_changes_nothing(text: str) -> None:
     once = PYTHON_CLEAN(text)
     assert PYTHON_CLEAN(once) == once
 

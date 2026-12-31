@@ -28,7 +28,7 @@ def test_the_span_does_not_take_the_line_break() -> None:
     ["@a.b", "@a.b(1, 2)", "@a.b(x='@')", '@route("a@b")', "@dec(a @ b)", "@ dec", "@a[0]", "@(factory)", "@((dec))"],
     ids=["attribute", "call", "string-argument", "string-with-at", "matmul", "space", "subscript", "brackets", "double-brackets"],
 )
-def test_a_decorator_of_any_shape_is_found_whole(decorator) -> None:
+def test_a_decorator_of_any_shape_is_found_whole(decorator: str) -> None:
     assert _found(f"{decorator}\ndef f(): ...\n") == [decorator]
 
 

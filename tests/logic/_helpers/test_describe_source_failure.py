@@ -44,7 +44,7 @@ def test_a_token_error_without_a_position() -> None:
 
 
 @pytest.mark.parametrize("position", ["not a tuple", 7, None])
-def test_a_token_error_with_a_position_that_is_no_tuple_has_no_line(position) -> None:
+def test_a_token_error_with_a_position_that_is_no_tuple_has_no_line(position: object) -> None:
     assert describe_source_failure(tokenize.TokenError("msg", position)) == ("msg", None)
 
 
@@ -53,7 +53,7 @@ def test_any_other_error_gives_its_text_and_no_line() -> None:
 
 
 @pytest.mark.parametrize("error", [ValueError(), RecursionError(), KeyError()])
-def test_an_error_without_a_text_gives_its_class_name(error) -> None:
+def test_an_error_without_a_text_gives_its_class_name(error: object) -> None:
     reason, line = describe_source_failure(error)
     assert reason == type(error).__name__ or reason == str(error)
     assert reason != ""

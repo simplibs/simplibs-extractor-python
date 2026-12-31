@@ -1,11 +1,12 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.validate import validate_call
 # Outers
 from ..annotations import OnError
 # Inners
-from ._helpers import SourceOffsets, cut_statements, find_docstrings, parse_python
+from ._helpers import SourceOffsets, cut_statements, find_docstrings, parse_python, strip_bom
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def remove_python_docstrings(text: str, *, on_error: OnError = "raise") -> str:
     """Remove the docstrings of a Python source: of the module, its classes and its functions.
 
@@ -21,12 +22,13 @@ def remove_python_docstrings(text: str, *, on_error: OnError = "raise") -> str:
     """
 
     # 1. Parse; a text that could not be read is not touched
-    tree = parse_python(text, on_error)
+    source = strip_bom(text)
+    tree = parse_python(source, on_error)
     if tree is None:
         return text
 
     # 2. Cut the docstring statements
-    return cut_statements(text, tree, find_docstrings(tree), SourceOffsets(text))
+    return cut_statements(source, tree, find_docstrings(tree), SourceOffsets(source))
 
 
 _DESIGN_NOTES = """

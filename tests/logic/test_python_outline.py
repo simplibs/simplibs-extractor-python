@@ -25,7 +25,7 @@ def test_the_outline_ends_with_one_newline() -> None:
     ["", "x = 1\n", "import os\nx = 1\n", "# only a comment\n", '"""Only a docstring."""\n'],
     ids=["empty", "assignment", "import", "comment", "docstring"],
 )
-def test_a_file_that_defines_nothing_gives_an_empty_string(text) -> None:
+def test_a_file_that_defines_nothing_gives_an_empty_string(text: str) -> None:
     assert python_outline(text) == ""
 
 
@@ -85,7 +85,7 @@ def test_a_function_inside_a_function_is_not_listed() -> None:
     ],
     ids=["if", "try", "with", "for"],
 )
-def test_a_definition_inside_a_block_is_listed(text) -> None:
+def test_a_definition_inside_a_block_is_listed(text: str) -> None:
     assert python_outline(text) == "def f(): ...\n"
 
 
@@ -118,7 +118,7 @@ def test_wide_characters_in_names_and_defaults() -> None:
     ],
 )
 @pytest.mark.parametrize("docstrings", [True, False])
-def test_the_outline_is_valid_python(text, docstrings) -> None:
+def test_the_outline_is_valid_python(text: str, docstrings: bool) -> None:
     ast.parse(python_outline(text, docstrings=docstrings))
 
 
@@ -136,13 +136,13 @@ def test_a_text_that_does_not_parse_is_a_card() -> None:
 
 
 def test_a_text_that_does_not_parse_with_keep_gives_the_whole_text_back() -> None:
-    """The text, not an outline: nothing is guessed about a file that cannot be read."""
+    # The text, not an outline: nothing is guessed about a file that cannot be read.
     text = "def f(:\n    pass\n"
     assert python_outline(text, on_error="keep") == text
 
 
 @pytest.mark.parametrize("text", ["def f(): ...\r\n", "def f(): ...\r"])
-def test_other_line_endings_are_a_card_or_the_same_text(text) -> None:
+def test_other_line_endings_are_a_card_or_the_same_text(text: str) -> None:
     with pytest.raises(ParamError):
         python_outline(text)
     assert python_outline(text, on_error="keep") == text
@@ -156,19 +156,19 @@ def test_the_default_of_on_error_is_raise() -> None:
 # ---------------------------------------------------------------- the arguments
 
 @pytest.mark.parametrize("value", [None, 5, b"def f(): ...", ["def f(): ..."]])
-def test_the_text_must_be_a_str(value) -> None:
+def test_the_text_must_be_a_str(value: object) -> None:
     with pytest.raises(ValidationError):
         python_outline(value)
 
 
 @pytest.mark.parametrize("value", ["yes", None, 1, "False"])
-def test_docstrings_must_be_a_bool(value) -> None:
+def test_docstrings_must_be_a_bool(value: object) -> None:
     with pytest.raises(ValidationError):
         python_outline("def f(): ...\n", docstrings=value)
 
 
 @pytest.mark.parametrize("value", ["ignore", "RAISE", "", None, True])
-def test_on_error_accepts_only_the_two_agreed_words(value) -> None:
+def test_on_error_accepts_only_the_two_agreed_words(value: object) -> None:
     with pytest.raises(ValidationError):
         python_outline("x = 1\n", on_error=value)
 

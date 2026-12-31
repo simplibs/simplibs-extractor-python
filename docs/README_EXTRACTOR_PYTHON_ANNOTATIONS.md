@@ -48,7 +48,7 @@ or `tokenize`. The step has two honest answers, and the type names them.
 
 | Value     | What the step does                                                                                           |
 |-----------|--------------------------------------------------------------------------------------------------------------|
-| `"raise"` | Raises a card (`CODE_EXTRACTOR_PYTHON_SOURCE_INVALID`). The default: nothing is hidden. The extractor marks **that file** `error`, names the reason in the report and goes on with the next file. |
+| `"raise"` | Raises a card (`EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR`). The default: nothing is hidden. The extractor marks **that file** `error`, names the reason in the report and goes on with the next file. |
 | `"keep"`  | Returns the text **unchanged** and says nothing. For a profile of your own, when "not cleaned" is better than "not there". |
 
 **Kind:** `Literal["raise", "keep"]`.
@@ -60,7 +60,7 @@ from simplibs.extractor_python import remove_python_imports
 
 broken = "print 'hello'\n"                               # Python 2
 
-remove_python_imports(broken)                            # raises ParamError (CODE_EXTRACTOR_PYTHON_SOURCE_INVALID)
+remove_python_imports(broken)                            # raises ParamError (EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR)
 remove_python_imports(broken, on_error="keep")           # -> "print 'hello'\n"        the same text back
 remove_python_imports(broken, on_error="Raise")          # raises ValidationError — a typo fails at the signature
 ```

@@ -1,13 +1,12 @@
 from typing import Final
-from simplibs.text.presets import CLEANUP_WHITESPACE
 # Outers
-from ..actions import RemovePythonComments, RemovePythonDocstrings
+from ..actions import RemovePythonComments, RemovePythonDocstrings, TidyPythonWhitespace
 
 
 PYTHON_CLEAN: Final = (
     RemovePythonComments()
     >> RemovePythonDocstrings()
-    >> CLEANUP_WHITESPACE
+    >> TidyPythonWhitespace()
 )
 """Python without comments and docstrings, whitespace tidied: the imports stay."""
 
@@ -23,7 +22,8 @@ Comments first, then docstrings (both find their targets in the original
 structure), whitespace last, to tidy the holes the first two left.
 
 ## The Whitespace Step
-`CLEANUP_WHITESPACE` squeezes blank runs to one line; it does not remove them.
+`TidyPythonWhitespace()` squeezes blank runs to one line; it does not remove them
+and leaves strings as they are.
 Code stays in paragraphs a person can read. See `PYTHON_NO_IMPORTS` for the
 compact form.
 """

@@ -1,21 +1,23 @@
+from typing import Any
 import pytest
 from simplibs.exception import ParamError
 from simplibs.exception.testing import assert_exception_function
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.extractor_python.logic._validations import raise_python_source_error
 
 TEXT = "x = 1\ny = (\nz = 3\n"
 
 
-def test_the_card(subtests) -> None:
+def test_the_card(subtests: Any) -> None:
     assert_exception_function(
         subtests,
         raise_python_source_error,
         invalid_params=(TEXT, "'(' was never closed", 2),
         exception_type=ParamError,
-        error_name="CODE_EXTRACTOR_PYTHON_SOURCE_INVALID",
+        error_name="EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR",
         label="text",
         value="y = (",
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
         verbose=False,
     )
 
@@ -58,7 +60,7 @@ def test_a_long_text_is_shown_only_by_its_first_eighty_characters() -> None:
 
 
 @pytest.mark.parametrize("line", [0, -1, 99])
-def test_a_line_that_is_not_in_the_text_is_treated_as_no_line(line) -> None:
+def test_a_line_that_is_not_in_the_text_is_treated_as_no_line(line: int) -> None:
     card = _card(TEXT, "bad", line)
     assert card.value == TEXT[:80]
     assert "(line" not in card.problem

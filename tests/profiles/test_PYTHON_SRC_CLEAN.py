@@ -1,3 +1,4 @@
+from typing import Any
 import pytest
 from simplibs.exception import ParamError
 from simplibs.extractor import Profile
@@ -11,7 +12,7 @@ def test_is_a_profile() -> None:
     assert isinstance(PYTHON_SRC_CLEAN, Profile)
 
 
-def test_profile_contract(subtests) -> None:
+def test_profile_contract(subtests: Any) -> None:
     assert_profile(
         subtests,
         PYTHON_SRC_CLEAN,

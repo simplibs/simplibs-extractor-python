@@ -59,14 +59,14 @@ def test_replace_existing_false_works_on_a_free_registry() -> None:
 
 
 def test_replace_existing_false_refuses_a_taken_key() -> None:
-    """The docstring of `register_all` names `StateError`; the extractor raises its more specific card."""
+    # The docstring of `register_all` names `StateError`; the extractor raises its more specific card.
     register_all()
     with pytest.raises(AlreadyExistsError):
         register_all(replace_existing=False)
 
 
 @pytest.mark.parametrize("value", ["yes", None, 1, "False"])
-def test_replace_existing_must_be_a_bool(value) -> None:
+def test_replace_existing_must_be_a_bool(value: object) -> None:
     with pytest.raises(ValidationError):
         register_all(replace_existing=value)
 
@@ -77,11 +77,11 @@ def test_replace_existing_is_keyword_only() -> None:
 
 
 def test_it_needs_no_argument() -> None:
-    """The extractor calls every add-on with nothing."""
+    # The extractor calls every add-on with nothing.
     assert isinstance(register_all(), list)
 
 
-def test_it_prints_nothing(capsys) -> None:
+def test_it_prints_nothing(capsys: pytest.CaptureFixture[str]) -> None:
     register_all()
     captured = capsys.readouterr()
     assert captured.out == ""

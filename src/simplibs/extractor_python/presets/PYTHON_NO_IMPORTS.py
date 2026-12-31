@@ -1,11 +1,11 @@
 from typing import Final
-from simplibs.text.presets import COMPACT
 # Outers
 from ..actions import (
     RemovePythonComments,
     RemovePythonDecorators,
     RemovePythonDocstrings,
     RemovePythonImports,
+    TidyPythonWhitespace,
 )
 
 
@@ -14,7 +14,7 @@ PYTHON_NO_IMPORTS: Final = (
     >> RemovePythonDocstrings()
     >> RemovePythonImports()
     >> RemovePythonDecorators()
-    >> COMPACT
+    >> TidyPythonWhitespace(keep_blank_lines=False)
 )
 """Python reduced to its logic: no comments, docstrings, imports or decorators, and no blank lines."""
 
@@ -26,7 +26,8 @@ _DESIGN_NOTES = """
 The steps of `python/code-no-imports`.
 
 ## Compact, Not Tidy
-`COMPACT` removes every blank line, also those inside multi-line strings. This is
+`TidyPythonWhitespace(keep_blank_lines=False)` removes every blank line of the
+code, never one inside a string. This is
 the shortest form, meant for a reader (or a model) that needs the code and
 not its layout.
 """

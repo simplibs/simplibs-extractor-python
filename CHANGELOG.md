@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.0.0] - 2026-12-31
+
+The first stable release.
+
+### 🔄 Changed
+
+* **Breaking:** the card is named `EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR` (was `CODE_EXTRACTOR_PYTHON_SOURCE_INVALID`)
+* **Breaking:** `OUTPUT_DIRS`, and `env` in `VENV_DIRS`, count only at the root of the source, so `python/src-clean` keeps packages such as `pkg/build/`
+* `PYTHON_CLEAN` and `PYTHON_NO_IMPORTS` end with `TidyPythonWhitespace` instead of the presets of `simplibs-text`
+* The dependencies need `simplibs-extractor>=1.0.0`, `simplibs-text>=1.1.0`, `simplibs-actions>=1.2.0`, `simplibs-path>=1.0.0`, `simplibs-rules>=1.2.0`, `simplibs-validate>=1.3.1` and `simplibs-exception>=1.5.1`
+* The errors of this library carry the mark of the extractor, `SimplibsExtractorError` (from `simplibs.extractor.exceptions`): the card of an unreadable source and the refusals of the validated parameters
+
+### ✨ Added
+
+* `tidy_python_whitespace(text, *, keep_blank_lines=True, on_error="raise")` — whitespace cleanup that leaves strings as they are
+* `TidyPythonWhitespace` — the action over it
+* Python 3.14 in the classifiers
+
+### 🐛 Fixed
+
+* The presets changed the content of multi-line strings
+* A `\` continuation next to a `;` left output that was not valid Python
+* A leading byte order mark broke the steps called directly
+* A too complex source raised `MemoryError` instead of the card
+* A NUL written as an escape in a docstring made `python_outline` write output that was not valid Python
+* Warnings about the extracted source (`SyntaxWarning`, `DeprecationWarning` on Python 3.11) are no longer printed
+
+---
+
 ## [0.1.0] - 2026-11-01
 
 The first release: the Python add-on of [`simplibs-extractor`](https://pypi.org/project/simplibs-extractor/).

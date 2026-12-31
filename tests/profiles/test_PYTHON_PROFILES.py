@@ -44,7 +44,7 @@ def test_the_keys_are_unique() -> None:
 
 
 def test_the_output_names_are_unique() -> None:
-    """Two profiles that wrote the same file would overwrite each other's output."""
+    # Two profiles that wrote the same file would overwrite each other's output.
     names = [profile.output_name for profile in PYTHON_PROFILES]
     assert len(names) == len(set(names))
 

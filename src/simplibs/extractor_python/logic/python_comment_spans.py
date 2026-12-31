@@ -1,32 +1,13 @@
-import io
-import tokenize
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.text import Span
 from simplibs.validate import validate_call
 # Outers
 from ..annotations import OnError
 # Inners
-from ._helpers import SourceOffsets, guarded_parse
+from ._helpers import collect_comment_spans, guarded_parse, strip_bom
 
 
-def _collect_comment_spans(text: str) -> list[Span]:
-    """Run the tokenizer and turn every comment token into a span."""
-
-    # 1. Every COMMENT token, with the blanks in front of it
-    offsets = SourceOffsets(text)
-    spans: list[Span] = []
-    for token in tokenize.generate_tokens(io.StringIO(text).readline):
-        if token.type != tokenize.COMMENT:
-            continue
-        start = offsets.token_offset(*token.start)
-        end = offsets.token_offset(*token.end)
-        while start > 0 and text[start - 1] in " \t":
-            start -= 1
-        spans.append((start, end))
-
-    return spans
-
-
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def python_comment_spans(text: str, *, on_error: OnError = "raise") -> list[Span]:
     """Find the comments of a Python source.
 
@@ -42,10 +23,12 @@ def python_comment_spans(text: str, *, on_error: OnError = "raise") -> list[Span
     """
 
     # 1. Tokenize under the guard
-    spans = guarded_parse(text, on_error, _collect_comment_spans)
+    source = strip_bom(text)
+    spans = guarded_parse(source, on_error, collect_comment_spans)
 
-    # 2. A text that could not be read has no spans
-    return spans or []
+    # 2. Positions count in the text as given; a text that could not be read has no spans
+    shift = len(text) - len(source)
+    return [(start + shift, end + shift) for start, end in spans or []]
 
 
 _DESIGN_NOTES = """

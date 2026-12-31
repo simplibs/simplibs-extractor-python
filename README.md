@@ -65,7 +65,7 @@ string, an `import` in a docstring, a docstring that was the only statement of a
   `profiles` ← `plugin` — every layer imports only from those before it.
 
 ```python
-remove_python_imports("print 'hello'\n")                 # -> raises: CODE_EXTRACTOR_PYTHON_SOURCE_INVALID — Python 2, the file cannot be read
+remove_python_imports("print 'hello'\n")                 # -> raises: EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR — Python 2, the file cannot be read
 remove_python_imports("print 'hello'\n", on_error="keep")   # -> "print 'hello'\n"   the text back, unchanged
 ```
 
@@ -80,11 +80,15 @@ pip install simplibs-extractor-python
 Requires Python 3.11+. The package brings [`simplibs-extractor`](https://pypi.org/project/simplibs-extractor/) with it,
 and the command `simplibs-extractor` is available at once. Runtime dependencies, all from the same family:
 [`simplibs-extractor`](https://pypi.org/project/simplibs-extractor/) (the profile, the registry),
-[`simplibs-text`](https://pypi.org/project/simplibs-text/) (cutting the found ranges, the whitespace presets),
+[`simplibs-text`](https://pypi.org/project/simplibs-text/) (cutting the found ranges, the whitespace functions),
 [`simplibs-actions`](https://pypi.org/project/simplibs-actions/) (the steps as actions),
 [`simplibs-path`](https://pypi.org/project/simplibs-path/) and [`simplibs-rules`](https://pypi.org/project/simplibs-rules/)
 (the file rules), [`simplibs-validate`](https://pypi.org/project/simplibs-validate/) and
 [`simplibs-exception`](https://pypi.org/project/simplibs-exception/) (the checks and the error card).
+
+> **Coming from 0.1.0?** The error card is now `EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR` (was
+> `CODE_EXTRACTOR_PYTHON_SOURCE_INVALID`) and it is the only error name of the library. `OUTPUT_DIRS`, and `env` in
+> `VENV_DIRS`, now count only at the root of the source: `python/src-clean` keeps packages such as `pkg/build/`.
 
 > **The running Python decides what is valid.** A source is read by the interpreter that runs the step: a file with syntax
 > newer than that interpreter (`def f[T](x: T)` is Python 3.12+) is a file it cannot read — an `error` line in the
@@ -223,6 +227,7 @@ option `on_error`.
 | `remove_python_docstrings` | Removes the docstrings of the module, classes and functions; an emptied body gets `pass` (`text`, keyword-only: `on_error="raise"`). |
 | `remove_python_imports`    | Removes the imports at any depth; an emptied body gets `pass`, `import a; x = 1` keeps `x = 1` (`text`, keyword-only: `on_error="raise"`). |
 | `remove_python_decorators` | Removes the decorators of every class and function, from the `@` (`text`, keyword-only: `on_error="raise"`).           |
+| `tidy_python_whitespace`   | Cleans whitespace outside the strings (`text`, keyword-only: `keep_blank_lines=True`, `on_error="raise"`). |
 | `python_outline`           | Writes classes and functions as signatures without bodies — valid Python again (`text`, keyword-only: `docstrings=True`, `on_error="raise"`). |
 
 ➡️ [README_EXTRACTOR_PYTHON_LOGIC](https://github.com/simplibs/simplibs-extractor-python/blob/main/docs/logic/README_EXTRACTOR_PYTHON_LOGIC.md)
@@ -243,6 +248,7 @@ input, chainable with `>>`. The options of the function are the options of the a
 | `RemovePythonImports`    | `remove_python_imports`    | Takes the import statements out.                             |
 | `RemovePythonDecorators` | `remove_python_decorators` | Takes the decorators out.                                    |
 | `PythonOutline`          | `python_outline`           | Turns the text into signatures without bodies.               |
+| `TidyPythonWhitespace`   | `tidy_python_whitespace`   | Cleans the whitespace, strings stay.                         |
 
 ➡️ [README_EXTRACTOR_PYTHON_ACTIONS](https://github.com/simplibs/simplibs-extractor-python/blob/main/docs/README_EXTRACTOR_PYTHON_ACTIONS.md)
 
@@ -254,10 +260,10 @@ Chains of actions, built once, that the profiles use.
 
 | Preset              | Chain                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------|
-| `PYTHON_CLEAN`      | `RemovePythonComments() >> RemovePythonDocstrings() >> CLEANUP_WHITESPACE` — the imports stay.        |
-| `PYTHON_NO_IMPORTS` | `RemovePythonComments() >> RemovePythonDocstrings() >> RemovePythonImports() >> RemovePythonDecorators() >> COMPACT` — the logic only. |
+| `PYTHON_CLEAN`      | `RemovePythonComments() >> RemovePythonDocstrings() >> TidyPythonWhitespace()` — the imports stay.    |
+| `PYTHON_NO_IMPORTS` | `RemovePythonComments() >> RemovePythonDocstrings() >> RemovePythonImports() >> RemovePythonDecorators() >> TidyPythonWhitespace(keep_blank_lines=False)` — the logic only. |
 
-`CLEANUP_WHITESPACE` squeezes blank runs to one line, `COMPACT` removes every blank line (also inside a multi-line string).
+The last step squeezes blank runs to one line, or removes blank lines altogether; it never changes a string.
 
 ➡️ [README_EXTRACTOR_PYTHON_PRESETS](https://github.com/simplibs/simplibs-extractor-python/blob/main/docs/README_EXTRACTOR_PYTHON_PRESETS.md)
 
@@ -297,6 +303,10 @@ Rules on the path **inside** the source folder: `Rule` objects of
 The atomic pieces they are made of: `DOT_NAME`, `INIT_NAME`, `MAIN_NAME`, `IN_DUNDER_DIR`, `VCS_DIRS`, `VENV_DIRS`,
 `OUTPUT_DIRS`.
 
+The folders `build`, `dist`, `out` and `env` are left out only at the **root** of the source; deeper they are ordinary
+package names. `python/data-all` and the other profiles read `.py` files only, so stubs (`.pyi`) and `.pyw` files are
+not taken.
+
 ➡️ [README_EXTRACTOR_PYTHON_FILE_RULES](https://github.com/simplibs/simplibs-extractor-python/blob/main/docs/README_EXTRACTOR_PYTHON_FILE_RULES.md)
 
 ---
@@ -329,27 +339,6 @@ imported by name. From Python, call `load_plugins()` of the extractor once befor
 
 ---
 
-## ⚠️ Exceptions
-
-The library defines no exceptions of its own. A source that cannot be read is one structured
-[`simplibs.exception`](https://pypi.org/project/simplibs-exception/) card; a caller that wants "any error of the family"
-catches `SimpleError`.
-
-| Error name                             | Class        | Wraps        | Raised when                                                                                      |
-|----------------------------------------|--------------|--------------|--------------------------------------------------------------------------------------------------|
-| `CODE_EXTRACTOR_PYTHON_SOURCE_INVALID` | `ParamError` | `ValueError` | A step gets a text that cannot be read as Python — a syntax error, a bad indentation, an unterminated string, a null character, line endings other than `\n` — and `on_error` is `"raise"`. |
-
-What is an exception and what is not:
-
-| Situation                                                                   | How it is reported                                                       |
-|-----------------------------------------------------------------------------|--------------------------------------------------------------------------|
-| A step called directly on **an unreadable source**                          | the card above, **raised** (or the text back with `on_error="keep"`)     |
-| The same inside an **extraction**                                           | **not raised**: that file is `error` in the result, the run continues    |
-| A wrong **type** of an argument (`text=5`, `on_error="ignore"`)             | a `ValidationError` from `simplibs-validate`                             |
-| A profile key that is taken, with `register_all(replace_existing=False)`    | the card of the extractor's registry (`EXTRACTOR_PROFILE_EXISTS`)        |
-
----
-
 ## 📚 Documentation
 
 The detailed references — every function, rule and profile with its parameters, return value, raised errors, an example
@@ -357,7 +346,7 @@ and a look under the hood:
 
 | Reference | What it describes |
 |-----------|-------------------|
-| [LOGIC](https://github.com/simplibs/simplibs-extractor-python/blob/main/docs/logic/README_EXTRACTOR_PYTHON_LOGIC.md) | the six steps: comments, docstrings, imports, decorators, the outline |
+| [LOGIC](https://github.com/simplibs/simplibs-extractor-python/blob/main/docs/logic/README_EXTRACTOR_PYTHON_LOGIC.md) | the seven steps: comments, docstrings, imports, decorators, whitespace, the outline |
 | [ACTIONS](https://github.com/simplibs/simplibs-extractor-python/blob/main/docs/README_EXTRACTOR_PYTHON_ACTIONS.md) | the steps as pipeline actions |
 | [PRESETS](https://github.com/simplibs/simplibs-extractor-python/blob/main/docs/README_EXTRACTOR_PYTHON_PRESETS.md) | `PYTHON_CLEAN`, `PYTHON_NO_IMPORTS` |
 | [PROFILES](https://github.com/simplibs/simplibs-extractor-python/blob/main/docs/README_EXTRACTOR_PYTHON_PROFILES.md) | the five profiles, one file through each, a profile of your own |
@@ -368,10 +357,44 @@ and a look under the hood:
 
 ---
 
+## ⚠️ Exceptions
+
+The library defines one error card, a structured
+[`simplibs.exception`](https://pypi.org/project/simplibs-exception/) card with a name in `UPPER_SNAKE_CASE` that ends
+with `_ERROR`. It has no exception class of its own: the card and the refusals of an argument of a wrong type carry
+`SimplibsExtractorError`, the mark of the whole extractor family, so one `except` catches them. `except SimpleError` catches
+the cards of all simplibs libraries. A missing or unknown argument is a plain `TypeError` of Python, without the mark.
+
+```python
+from simplibs.extractor.exceptions import SimplibsExtractorError
+from simplibs.extractor_python import remove_python_comments
+
+try:
+    remove_python_comments("x = (\n")
+except SimplibsExtractorError as error:
+    isinstance(error, ValueError)          # -> True     the card keeps its built-in
+```
+
+| Error name                             | Class        | Wraps        | Raised when                                                                                      |
+|----------------------------------------|--------------|--------------|--------------------------------------------------------------------------------------------------|
+| `EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR` | `ParamError` | `ValueError`, `SimplibsExtractorError` | A step gets a text that cannot be read as Python — a syntax error, a bad indentation, an unterminated string, a null character, line endings other than `\n` — and `on_error` is `"raise"`. |
+
+What is an exception and what is not:
+
+| Situation                                                                   | How it is reported                                                       |
+|-----------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| A step called directly on **an unreadable source**                          | the card above, **raised** (or the text back with `on_error="keep"`)     |
+| The same inside an **extraction**                                           | **not raised**: that file is `error` in the result, the run continues    |
+| A wrong **type** of an argument (`text=5`, `on_error="ignore"`)             | a `ValidationError` with the mark                                        |
+| A missing or unknown argument                                               | a plain `TypeError`, without the mark                                    |
+| A profile key that is taken, with `register_all(replace_existing=False)`    | the card of the extractor's registry (`EXTRACTOR_PROFILE_EXISTS_ERROR`), with the mark |
+
+---
+
 ## 🔗 Related libraries
 
 * **[`simplibs-extractor`](https://pypi.org/project/simplibs-extractor/)** — the extractor this library is an add-on of: the six phases, the profiles and the command.
-* **[`simplibs-text`](https://pypi.org/project/simplibs-text/)** — `remove_spans` cuts the ranges the steps find; `CLEANUP_WHITESPACE` and `COMPACT` close the presets.
+* **[`simplibs-text`](https://pypi.org/project/simplibs-text/)** — `remove_spans` cuts the ranges the steps find; its whitespace functions serve `tidy_python_whitespace`.
 * **[`simplibs-actions`](https://pypi.org/project/simplibs-actions/)** — the `Action` the steps are wrapped in.
 * **[`simplibs-path`](https://pypi.org/project/simplibs-path/)** — the path rules (`HasSuffix`, `NameIs`, `AnyParentNameIs`) and `IGNORE_VCS`.
 * **[`simplibs-rules`](https://pypi.org/project/simplibs-rules/)** — the `Rule` object and its building blocks (`IsIn`, `Equals`, `StartsWith`, `Regex`).

@@ -1,10 +1,11 @@
 from simplibs.extractor import register_profile
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.validate import validate_call
 # Outers
 from ..profiles import PYTHON_PROFILES
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def register_all(*, replace_existing: bool = True) -> list[str]:
     """Register every profile of this library in the registry of the extractor.
 

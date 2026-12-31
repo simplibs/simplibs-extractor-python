@@ -22,7 +22,7 @@ def test_the_result_holds_the_nodes_themselves() -> None:
 
 
 def test_what_is_inside_a_definition_is_not_reported() -> None:
-    """A function in a function is the detail of the outer one; a method is found when the class body is asked."""
+    # A function in a function is the detail of the outer one; a method is found when the class body is asked.
     assert _names("def f():\n    def g(): ...\n    class H: ...\n") == ["f"]
     assert _names("class A:\n    def m(self): ...\n") == ["A"]
 
@@ -49,7 +49,7 @@ def test_the_body_of_a_class_gives_its_members() -> None:
     ],
     ids=["if", "else", "try", "except", "try-else", "finally", "with", "for", "for-else", "while", "while-else"],
 )
-def test_a_block_is_looked_through(source) -> None:
+def test_a_block_is_looked_through(source: str) -> None:
     assert _names(source) == ["f"]
 
 

@@ -1,5 +1,6 @@
 from typing import NoReturn
 from simplibs.exception import ParamError
+from simplibs.extractor.exceptions import SimplibsExtractorError
 
 
 def raise_python_source_error(text: str, reason: str, line: int | None = None) -> NoReturn:
@@ -22,7 +23,7 @@ def raise_python_source_error(text: str, reason: str, line: int | None = None) -
 
     # 2. Raise structured ParamError wrapping a ValueError
     raise ParamError(
-        error_name="CODE_EXTRACTOR_PYTHON_SOURCE_INVALID",
+        error_name="EXTRACTOR_PYTHON_SOURCE_INVALID_ERROR",
         label="text",
         value=shown,
         problem=f"The text is not Python source I can read: {reason}{where}.",
@@ -32,7 +33,7 @@ def raise_python_source_error(text: str, reason: str, line: int | None = None) -
             "A text with `\\r\\n` or `\\r` endings has to be normalized to `\\n` first.",
             "Pass on_error='keep' to get such a file back unchanged instead of an error.",
         ),
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
     )
 
 

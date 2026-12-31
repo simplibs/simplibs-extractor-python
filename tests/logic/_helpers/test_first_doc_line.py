@@ -36,7 +36,7 @@ def test_the_blanks_around_the_line_are_dropped() -> None:
 
 
 @pytest.mark.parametrize("docstring", ["", "   ", "\n\n"], ids=["empty", "blanks", "line-breaks"])
-def test_an_empty_docstring_gives_nothing(docstring) -> None:
+def test_an_empty_docstring_gives_nothing(docstring: str) -> None:
     assert first_doc_line(_node(f"def f():\n    {docstring!r}\n")) == ""
 
 
@@ -45,8 +45,8 @@ def test_an_empty_docstring_gives_nothing(docstring) -> None:
     ["\u2028", "\u2029", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\r"],
     ids=["u2028", "u2029", "vt", "ff", "fs", "gs", "rs", "nel", "cr"],
 )
-def test_every_kind_of_line_end_stops_the_comment(separator) -> None:
-    """A comment that kept such a character would run on into the next line of the output."""
+def test_every_kind_of_line_end_stops_the_comment(separator: str) -> None:
+    # A comment that kept such a character would run on into the next line of the output.
     source = f"def f():\n    {('Alpha' + separator + 'Beta')!r}\n"
     assert first_doc_line(_node(source)) == "  # Alpha"
 
@@ -59,3 +59,8 @@ def test_the_result_never_holds_a_line_break() -> None:
 def test_the_result_is_valid_after_a_signature() -> None:
     line = "def f(): ..." + first_doc_line(_node('def f():\n    """Doc."""\n'))
     ast.parse(line)
+
+
+def test_a_nul_written_as_an_escape_does_not_reach_the_output() -> None:
+    node = ast.parse('def f():\n    "a\\0b"\n').body[0]
+    assert first_doc_line(node) == "  # ab"

@@ -1,3 +1,4 @@
+from typing import Any
 import pytest
 from simplibs.actions import Action
 from simplibs.actions.testing import assert_action
@@ -15,7 +16,7 @@ SAMPLES = [
 ]
 
 
-def test_the_action_contract(subtests) -> None:
+def test_the_action_contract(subtests: Any) -> None:
     assert_action(
         subtests,
         RemovePythonComments(),
@@ -38,7 +39,7 @@ def test_the_class_has_the_agreed_name() -> None:
 
 
 @pytest.mark.parametrize("text", SAMPLES)
-def test_does_what_the_function_does(text) -> None:
+def test_does_what_the_function_does(text: str) -> None:
     assert RemovePythonComments()(text) == remove_python_comments(text)
 
 
@@ -52,7 +53,7 @@ def test_on_error_keep_gives_the_text_back() -> None:
 
 
 @pytest.mark.parametrize("options", [{"on_error": "ignore"}, {"on_error": 5}, {"on_error": None}])
-def test_a_wrong_option_is_refused(options) -> None:
+def test_a_wrong_option_is_refused(options: dict) -> None:
     with pytest.raises(ValidationError):
         RemovePythonComments(**options)("x = 1\n")
 

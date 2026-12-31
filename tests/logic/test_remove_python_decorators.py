@@ -38,7 +38,7 @@ def _without_decorators(tree: ast.Module) -> str:
     ],
     ids=["one", "three", "class", "async", "brackets", "several-lines", "method", "nested", "wide-characters"],
 )
-def test_the_decorators_go_with_their_lines(text, expected) -> None:
+def test_the_decorators_go_with_their_lines(text: str, expected: str) -> None:
     assert remove_python_decorators(text) == expected
 
 
@@ -56,20 +56,20 @@ def test_an_empty_text_stays_empty() -> None:
     ['x = "@dec"\n', "x = a @ b\n", "# @dec\ndef f(): ...\n", "def f(a):\n    return a @ a\n"],
     ids=["string", "matmul", "comment", "matmul-in-function"],
 )
-def test_an_at_sign_that_is_not_a_decorator_is_never_touched(text) -> None:
+def test_an_at_sign_that_is_not_a_decorator_is_never_touched(text: str) -> None:
     assert remove_python_decorators(text) == text
 
 
 # ---------------------------------------------------------------- the guarantees of the design notes
 
 @pytest.mark.parametrize("text", SAMPLES)
-def test_the_tree_is_the_original_with_every_decorator_list_emptied(text) -> None:
+def test_the_tree_is_the_original_with_every_decorator_list_emptied(text: str) -> None:
     result = remove_python_decorators(text)
     assert ast.dump(ast.parse(result)) == _without_decorators(ast.parse(text))
 
 
 @pytest.mark.parametrize("text", SAMPLES)
-def test_a_second_run_changes_nothing(text) -> None:
+def test_a_second_run_changes_nothing(text: str) -> None:
     once = remove_python_decorators(text)
     assert remove_python_decorators(once) == once
 
@@ -92,7 +92,7 @@ def test_a_text_that_does_not_parse_with_keep_gives_the_text_back() -> None:
 
 
 @pytest.mark.parametrize("text", ["@dec\r\ndef f(): ...\r\n", "@dec\rdef f(): ...\r"])
-def test_other_line_endings_are_a_card_or_the_same_text(text) -> None:
+def test_other_line_endings_are_a_card_or_the_same_text(text: str) -> None:
     with pytest.raises(ParamError):
         remove_python_decorators(text)
     assert remove_python_decorators(text, on_error="keep") == text
@@ -106,13 +106,13 @@ def test_the_default_of_on_error_is_raise() -> None:
 # ---------------------------------------------------------------- the arguments
 
 @pytest.mark.parametrize("value", [None, 5, b"x = 1", ["x = 1"]])
-def test_the_text_must_be_a_str(value) -> None:
+def test_the_text_must_be_a_str(value: object) -> None:
     with pytest.raises(ValidationError):
         remove_python_decorators(value)
 
 
 @pytest.mark.parametrize("value", ["ignore", "RAISE", "", None, True])
-def test_on_error_accepts_only_the_two_agreed_words(value) -> None:
+def test_on_error_accepts_only_the_two_agreed_words(value: object) -> None:
     with pytest.raises(ValidationError):
         remove_python_decorators("x = 1\n", on_error=value)
 
